@@ -61,3 +61,7 @@ Each app's `Cargo.toml` names its manifest for it (`[package.metadata.dessen]`).
   the API, the screen standards, and everything every dessen app shares.
 - the Dessen CLI's [`docs/scenarios.md`](https://github.com/Free-Ink/dessen-cli/blob/main/docs/scenarios.md):
   walks, goldens and checks.
+
+## License
+
+MIT, as the FreeInk SDK: see [LICENSE](LICENSE).

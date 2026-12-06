@@ -5,6 +5,7 @@ version = 4
 [[package]]
 name = "dessen"
 version = "0.1.0"
+source = "git+https://github.com/Free-Ink/dessen?branch=master#3f2e3b452db27fed191c5abcbfadfc9e111e4105"
 
 [[package]]
 name = "dessen-host"
@@ -64,15 +65,3 @@ version = "0.1.0"
 dependencies = [
  "dessen-host",
 ]
-
-[[patch.unused]]
-name = "xpui-chrome"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "xpui"
-version = "0.1.0"
-
-[[patch.unused]]
-name = "xpui-dessen"
-version = "0.1.0"
