@@ -8,6 +8,7 @@ members = [
     "hello",
     "home",
     "kit",
+    "lightsout",
 ]
 
 [workspace.package]
