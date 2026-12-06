@@ -10,7 +10,7 @@
 #   - DESSEN_CLI (../dessen-cli, else ../dessen-tooling): the Dessen CLI,
 #     whose `dsn test` runs the screen tests on the dessen runtime built into
 #     it. DSN=<binary> uses a build of it instead.
-#   - Rust 1.97.1 with the riscv32im target and llvm-tools (rustup reads
+#   - Rust 1.100.1 with the riscv32im target and llvm-tools (rustup reads
 #     apps/xpui/rust-toolchain.toml). The apps fetch XPUI, its Dessen backend
 #     and the dessen SDK from git; .cargo/local.toml.example builds them
 #     against local checkouts.

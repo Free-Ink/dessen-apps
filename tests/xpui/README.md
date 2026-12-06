@@ -205,7 +205,7 @@ byte. To run CI elsewhere, it needs:
 | --- | --- |
 | dessen checked out (`../dessen`, or `DESSEN=<path>`), with what its runner needs: a C++17 compiler, zlib, OpenSSL (libcrypto) and the FreeInk SDK it pins | The runner, `build/dessen`, for `make check` and `make peaks`; and the runtime dsn compiles in, which draws with FreeInk's `DisplayTarget` and fonts |
 | The Dessen CLI checked out (`../dessen-cli`, or `DESSEN_CLI=<path>`) | `dsn test`, the screen tests |
-| Rust 1.97.1 with the `riscv32im-unknown-none-elf` target and `llvm-tools` (rustup reads `apps/xpui/rust-toolchain.toml`) | The apps, `llvm-objcopy` for their images, and the unit tests on the host |
+| Rust 1.100.1 with the `riscv32im-unknown-none-elf` target and `llvm-tools` (rustup reads `apps/xpui/rust-toolchain.toml`) | The apps, `llvm-objcopy` for their images, and the unit tests on the host |
 | Network for the first Cargo build | xpui, xpui-backends and the dessen SDK are git dependencies |
 | Python 3 (standard library only) | `tools/readstats_fixture.py` and a few `make check` one-liners; not the screen tests |
 

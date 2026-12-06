@@ -1,5 +1,7 @@
-# Same pin as xpui-backends, so XPUI and its backend see the same compiler.
+# The newest stable Rust: raise it when a new one is out, with the unit
+# tests' pin (tests/xpui/unit), CI's and the docs'. xpui and xpui-backends,
+# git dependencies, are compiled with it too.
 [toolchain]
-channel = "1.97.1"
+channel = "1.100.1"
 components = ["rustfmt", "clippy", "llvm-tools"]
 targets = ["riscv32im-unknown-none-elf"]

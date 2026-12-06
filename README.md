@@ -33,7 +33,7 @@ make fmt      # cargo fmt both workspaces (rustfmt.toml)
 make lint     # cargo fmt --check and clippy with no warnings, as CI runs them
 ```
 
-It needs Rust 1.97.1 with the riscv32im target and llvm-tools (rustup reads
+It needs Rust 1.100.1 with the riscv32im target and llvm-tools (rustup reads
 `apps/xpui/rust-toolchain.toml`), and what dessen's runner needs (a C++17
 compiler, zlib, OpenSSL, the FreeInk SDK). [`AGENTS.md`](AGENTS.md) lists
 every target. To build against local checkouts of dessen or xpui, copy

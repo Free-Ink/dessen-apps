@@ -10,7 +10,7 @@ CLI** (the dessen-cli repository). Both are checked out beside this one.
 ```
 apps/xpui/               the Cargo workspace: one crate per app, and kit (shared)
   .cargo/config.toml     how an image links: RV32IM, dessen.ld, 64 KB
-  rust-toolchain.toml    the pin: 1.97.1, riscv32im, llvm-tools
+  rust-toolchain.toml    the pin: 1.100.1, riscv32im, llvm-tools
 apps/<app>_xpui.json     each app's manifest: title, description, requires
 tests/xpui/              <app>.scenarios, golden/<app>/, unit/ (host tests), README.md
 tools/                   sizes.sh, peaks.sh, readstats_fixture.py, readstats_glyphs.py
