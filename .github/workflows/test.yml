@@ -1,0 +1,104 @@
+# `make test` on every pull request and every push to main: every app built
+# (and held to 64 KB), its checks, every walk of the screen tests and the unit
+# tests. The checks run on dessen's runner and the screen tests on dsn, from
+# checkouts of dessen and the Dessen CLI beside this one, where the Makefile
+# looks by default; dsn compiles the dessen runtime from the dessen checkout. When a screen test fails, the diff images are
+# uploaded as the `screen-diffs` artifact.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dessen-apps
+      - uses: actions/checkout@v4
+        with:
+          repository: Free-Ink/dessen
+          path: dessen
+      - uses: actions/checkout@v4
+        with:
+          repository: Free-Ink/dessen-cli
+          path: dessen-cli
+
+      # The FreeInk SDK commit dessen pins (abi/.freeink-sync), beside dessen,
+      # where its Makefile looks (../freeink-sdk). It draws the pictures.
+      - name: Read the FreeInk SDK pin
+        id: sdk
+        run: echo "sha=$(tr -d '[:space:]' < dessen/abi/.freeink-sync)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: Free-Ink/freeink-sdk
+          ref: ${{ steps.sdk.outputs.sha }}
+          path: freeink-sdk
+
+      # dessen's runner, and the runtime in dsn, need OpenSSL (desktop crypto)
+      # and zlib (PNGs).
+      - name: Install the runtime's libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libssl-dev zlib1g-dev
+
+      # The pin of apps/xpui/rust-toolchain.toml, with llvm-tools for
+      # llvm-objcopy, and rustfmt and clippy; dsn builds with it too.
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal \
+            --target riscv32im-unknown-none-elf --component llvm-tools,rustfmt,clippy
+          rustup default 1.97.1
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            dessen-apps/build/xpui
+            dessen-apps/build/xpui-inspect
+            dessen-apps/build/xpui-unit
+            dessen-cli/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('dessen-apps/**/Cargo.lock', 'dessen-apps/**/rust-toolchain.toml', 'dessen-cli/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      # LOCKED: build the commits in the committed lockfiles, the ones the
+      # goldens were drawn with, and fail if a Cargo.toml changed without its
+      # lockfile.
+      - name: make test
+        working-directory: dessen-apps
+        run: make LOCKED=--locked test
+
+      # rustfmt.toml; `make fmt` formats both workspaces.
+      - name: rustfmt
+        working-directory: dessen-apps
+        run: |
+          (cd apps/xpui && cargo fmt --check)
+          (cd tests/xpui/unit && cargo fmt --check)
+
+      - name: clippy
+        working-directory: dessen-apps
+        run: |
+          (cd apps/xpui && cargo clippy --locked --release --target-dir ../../build/xpui -- -D warnings)
+          (cd tests/xpui/unit && cargo clippy --locked --all-targets --target-dir ../../../build/xpui-unit -- -D warnings)
+
+      - name: Upload the screen diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-diffs
+          path: dessen-apps/build/screen-diffs/
+          if-no-files-found: ignore
+          retention-days: 14
