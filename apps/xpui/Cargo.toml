@@ -10,6 +10,7 @@ members = [
     "kit",
     "lightsout",
     "minimal",
+    "nook",
     "sudoku",
     "readstats",
 ]

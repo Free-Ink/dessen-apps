@@ -1,0 +1,91 @@
+# Nook, the reference for the screen standards: every screen of it.
+# Its test build reports the bar, the buttons and the bookcase (a grid whose
+# properties are its cubbies and numbers), and every one of them is checked on
+# every screen at every size (coverage = full).
+app = nook_xpui
+manifest = apps/nook_xpui.json
+board = touch
+standards = bar taps actions
+coverage = full
+
+walk root expect="0 of 7 plants" :
+check bar "Shelf 1" is pushed=no detail="0 of 7 plants"
+check text "Shelf 1" left of "0 of 7 plants"
+check "0 of 7 plants" in one row with button "New"
+check button "New" left of button "?"
+check button "New" is style=bordered
+check button "?" inside bar "Shelf 1"
+check grid "Shelf 1" is plants=0 books=7 solved=no cells=....../..B.B./.....B/.....B/.B...B/....B.
+check grid "Shelf 1" is columns=0,2,0,2,1,2 column-states=met,short,met,short,short,short
+check grid "Shelf 1" below bar "Shelf 1"
+check "Tap a cubby to place a plant." below grid "Shelf 1"
+walk help pushed expect="How to Play" : @?
+check bar "How to Play" is pushed=yes
+check button "How to Play" is role=back
+check button "How to Play" inside bar "How to Play"
+check rule below bar "How to Play"
+check image "Right" below rule
+check image "Right" is shows="a plant beside each book"
+check image "Not Right" below image "Right"
+check image "Not Right" is shows="plants touching"
+walk help-arrow-back expect="0 of 7 plants" : @? @back
+check bar "Shelf 1" is pushed=no
+# A plant in the cubby beside the first book (row 2, column 2), at each size's layout.
+walk plant sizes=480x800 expect="1 of 7 plants" : t173,291
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk plant sizes=800x480 expect="1 of 7 plants" : t343,201
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk plant sizes=1448x1072 expect="1 of 7 plants" : t535,355
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+# New with a plant down asks first.
+walk ask-new sizes=480x800 expect="Start a New Shelf?" : t173,291 @New
+check dialog "Start a New Shelf?" is options=2 selected=0
+check grid "Shelf 1" is plants=1
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk ask-new sizes=800x480 expect="Start a New Shelf?" : t343,201 @New
+check dialog "Start a New Shelf?" is options=2 selected=0
+check grid "Shelf 1" is plants=1
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk ask-new sizes=1448x1072 expect="Start a New Shelf?" : t535,355 @New
+check dialog "Start a New Shelf?" is options=2 selected=0
+check grid "Shelf 1" is plants=1
+check bar "Shelf 1" is detail="1 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk keep-playing sizes=480x800 expect="1 of 7 plants" : t173,291 @New @"Keep Playing"
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+walk keep-playing sizes=800x480 expect="1 of 7 plants" : t343,201 @New @"Keep Playing"
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+walk keep-playing sizes=1448x1072 expect="1 of 7 plants" : t535,355 @New @"Keep Playing"
+check grid "Shelf 1" is plants=1 cells=....../.PB.B./.....B/.....B/.B...B/....B.
+walk new-shelf sizes=480x800 expect="0 of 7 plants" : t173,291 @New @"New Shelf"
+check grid "Shelf 1" is plants=0 solved=no
+check not grid "Shelf 1" is cells=....../..B.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="0 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk new-shelf sizes=800x480 expect="0 of 7 plants" : t343,201 @New @"New Shelf"
+check grid "Shelf 1" is plants=0 solved=no
+check not grid "Shelf 1" is cells=....../..B.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="0 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered
+walk new-shelf sizes=1448x1072 expect="0 of 7 plants" : t535,355 @New @"New Shelf"
+check grid "Shelf 1" is plants=0 solved=no
+check not grid "Shelf 1" is cells=....../..B.B./.....B/.....B/.B...B/....B.
+check bar "Shelf 1" is detail="0 of 7 plants"
+check button "New" left of button "?"
+check button "?" is style=bordered

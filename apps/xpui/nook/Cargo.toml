@@ -1,0 +1,31 @@
+[package]
+name = "nook_xpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# dsn (the Dessen CLI) builds, reports on and runs the app from here:
+# `dsn run --app apps/xpui/nook`. Its menu entry is at the repository's root.
+[package.metadata.dessen]
+manifest = "../../nook_xpui.json"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "nook_xpui"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+# Test builds: nook reports its bookcase, bar and buttons to the screen tests
+# (`dsn test`; src/inspect.rs). `make screens` turns it on; shipped builds do not.
+inspect = ["kit/inspect"]
+
+[dependencies]
+xpui.workspace = true
+xpui-dessen.workspace = true
+dessen.workspace = true
+kit.workspace = true
