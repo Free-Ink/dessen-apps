@@ -1,0 +1,23 @@
+[package]
+name = "kit"
+description = "What the XPUI ports of dessen's apps share: big digits, a grid of cells, text, covers and the shelf."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Test builds only (`make screens`): every XPUI component, and what the
+# apps draw themselves, reports what it is to the screen tests, `dsn test`
+# (dsn_describe).
+# Turned on for the whole workspace with `--features kit/inspect`; shipped
+# builds leave it off and carry none of it.
+inspect = ["xpui/inspect", "dep:xpui-dessen", "xpui-dessen/inspect"]
+
+[dependencies]
+xpui.workspace = true
+dessen.workspace = true
+xpui-dessen = { workspace = true, optional = true }
