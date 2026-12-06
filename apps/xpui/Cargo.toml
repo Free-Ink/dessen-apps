@@ -11,6 +11,7 @@ members = [
     "lightsout",
     "minimal",
     "sudoku",
+    "readstats",
 ]
 
 [workspace.package]
