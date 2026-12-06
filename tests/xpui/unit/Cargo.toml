@@ -11,6 +11,7 @@ resolver = "3"
 members = [
     "dessen-host",
     "kit-host",
+    "home",
 ]
 
 [workspace.package]

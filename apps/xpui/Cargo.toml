@@ -6,6 +6,7 @@ resolver = "3"
 members = [
     "dice",
     "hello",
+    "home",
     "kit",
 ]
 
