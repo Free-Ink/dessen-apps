@@ -12,6 +12,7 @@ members = [
     "dessen-host",
     "kit-host",
     "lightsout",
+    "minimal",
     "home",
 ]
 

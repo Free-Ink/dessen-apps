@@ -1,0 +1,26 @@
+[package]
+name = "minimal_xpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# dsn (the Dessen CLI) builds, reports on and runs the app from here:
+# `dsn run --app apps/xpui/minimal`. Its menu entry is at the repository's root.
+[package.metadata.dessen]
+manifest = "../../minimal_xpui.json"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "minimal_xpui"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+xpui.workspace = true
+xpui-dessen.workspace = true
+dessen.workspace = true
+kit.workspace = true

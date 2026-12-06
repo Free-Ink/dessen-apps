@@ -9,6 +9,7 @@ members = [
     "home",
     "kit",
     "lightsout",
+    "minimal",
 ]
 
 [workspace.package]
