@@ -1,7 +1,8 @@
-use crate::bytes::Bytes;
-use crate::clock::Clock;
-use crate::log::{DAYS, LOG, Stats};
-use crate::{format, json, log};
+use crate::data::clock::Clock;
+use crate::data::log::{self, DAYS, LOG, Stats};
+use crate::model::{self, heatmap, tiles, week};
+use crate::support::bytes::Bytes;
+use crate::support::{format, json};
 use dessen::{clock_bytes, reset, with};
 
 // ---- json ----
@@ -425,4 +426,250 @@ fn reload_starts_from_scratch() {
         (1, 60, 500)
     );
     assert_eq!(stats.streaks(), (1, 1));
+}
+
+// ---- figures ----
+
+#[test]
+fn the_fixture_reads_on_the_tiles_as_on_main() {
+    reset(|_| {});
+    write_log(&fixture());
+    let stats = load(TODAY, true);
+    let figures = |tiles: [tiles::Tile; 4]| tiles.map(|(_, figure)| figure);
+    assert_eq!(
+        figures(tiles::summary_tiles(stats)),
+        ["30m", "45m", "2 days", "5h 45m"]
+    );
+    assert_eq!(
+        figures(tiles::totals_tiles(stats)),
+        ["32", "10m", "30 days", "1.6"]
+    );
+}
+
+#[test]
+fn heat_levels_follow_the_minutes_read() {
+    let levels = [
+        0,
+        59,
+        60,
+        14 * 60 + 59,
+        15 * 60,
+        44 * 60 + 59,
+        45 * 60,
+        86400,
+    ];
+    assert_eq!(levels.map(heatmap::heat_level), [0, 0, 1, 1, 2, 2, 3, 3]);
+}
+
+#[test]
+fn days_are_named_back_from_today() {
+    // 2025-11-24 was a Monday.
+    assert_eq!(week::weekday(TODAY), 1);
+    let week: Vec<_> = (0..7).rev().map(|ago| week::day_name(TODAY, ago)).collect();
+    assert_eq!(week, ["Tu", "We", "Th", "Fr", "Sa", "Su", "Mo"]);
+    assert_eq!(week::weekday(0), 4, "1970-01-01, a Thursday");
+}
+
+#[test]
+fn the_heatmap_shows_the_weeks_that_fit_and_no_more_than_kept() {
+    let (cell, spacing) = heatmap::heat_cell(18);
+    assert_eq!((cell, spacing), (13, 3), "three quarters of a line");
+    assert_eq!(heatmap::heat_rows(cell), 7 * 16 - 3);
+    assert_eq!(heatmap::weeks_that_fit(400, cell, spacing), 25, "480x800");
+    assert_eq!(heatmap::weeks_that_fit(10_000, cell, spacing), 53);
+    assert_eq!(heatmap::weeks_that_fit(0, cell, spacing), 1);
+    // The reader's EEGO A4: a small line of 25, squares of 18.
+    assert_eq!(heatmap::heat_cell(25), (18, 4));
+}
+
+#[test]
+fn the_heatmap_squares_give_way_down_to_six_pixels() {
+    let rows = heatmap::heat_rows;
+    assert_eq!(
+        heatmap::heat_fit(10_000, 18),
+        13,
+        "never above the legend's"
+    );
+    assert_eq!(heatmap::heat_fit(rows(13), 18), 13);
+    assert_eq!(heatmap::heat_fit(rows(13) - 1, 18), 12);
+    assert_eq!(heatmap::heat_fit(rows(9), 18), 9);
+    assert_eq!(heatmap::heat_fit(0, 18), 6, "6 at least");
+    assert_eq!(heatmap::heat_heights(18), (rows(6), rows(13)));
+}
+
+// ---- the model ----
+
+#[test]
+fn a_share_scales_to_its_pixels() {
+    assert_eq!(model::Share::new(60, 60).of(80), 80, "the whole");
+    assert_eq!(model::Share::new(15, 30).of(80), 40);
+    assert_eq!(model::Share::new(1, 600).of(80), 0, "the view keeps 2");
+    assert_eq!(model::Share::new(5, 0).of(10), 50, "a whole of 0 is 1");
+    assert_eq!(model::Share::new(5, 10).of(-4), 0, "no room");
+}
+
+#[test]
+fn the_week_names_its_days_and_shares_them_against_the_longest() {
+    reset(|_| {});
+    write_log(&fixture());
+    let stats = load(TODAY, true);
+    let week = week::week_days(stats);
+    let names = week.map(|day| day.name);
+    assert_eq!(names, ["Tu", "We", "Th", "Fr", "Sa", "Su", "Mo"]);
+    assert_eq!(week.map(|day| day.minutes), [0, 0, 0, 0, 0, 15, 30]);
+    let bars = week.map(|day| day.bar.map(|share| share.of(80)));
+    assert_eq!(
+        bars,
+        [None, None, None, None, None, Some(40), Some(80)],
+        "today was read longest"
+    );
+}
+
+#[test]
+fn a_day_read_under_a_minute_still_has_a_bar() {
+    reset(|_| {});
+    write_log(&[session(DUNE, "Dune", 0, 30), session(DUNE, "Dune", 1, 3600)]);
+    let stats = load(TODAY, true);
+    let today = week::week_days(stats)[6];
+    assert_eq!(today.minutes, 0);
+    assert_eq!(today.bar.map(|share| share.of(80)), Some(0));
+}
+
+#[test]
+fn the_hours_share_against_the_busiest() {
+    reset(|_| {});
+    write_log(&fixture());
+    let stats = load(TODAY, true);
+    let hours = model::Model::new(stats, 18).hours;
+    assert_eq!(hours[16].map(|share| share.of(54)), Some(54), "16:00");
+    assert_eq!(hours.iter().filter(|bar| bar.is_some()).count(), 1);
+}
+
+#[test]
+fn the_heatmap_puts_today_in_the_last_column_and_leaves_the_rest_of_the_week() {
+    reset(|_| {});
+    write_log(&fixture());
+    let stats = load(TODAY, true);
+    let model = model::Model::new(stats, 18);
+    let weeks = model.heatmap.weeks();
+    assert_eq!(weeks.len(), 18);
+    let this_week = weeks[17];
+    // Sunday 15 minutes, Monday (today) 30; Tuesday on is still to come.
+    assert_eq!(this_week[..2], [2, 2]);
+    assert!(this_week[2..].iter().all(|&level| level == model::LATER));
+    assert_eq!(weeks[0], [0; 7], "long ago");
+    // 10 minutes a day, 10 to 39 days ago.
+    assert_eq!(weeks[13], [1; 7]);
+    assert_eq!(
+        model::Model::new(stats, 0).heatmap.weeks().len(),
+        1,
+        "one week at least"
+    );
+    let all = model::Model::new(stats, 99);
+    assert_eq!(all.heatmap.weeks().len(), heatmap::WEEKS, "the weeks kept");
+    assert_eq!(all.heatmap.weeks()[52], this_week, "the newest last");
+    assert_eq!(all.heatmap.weeks()[52 - 17..], *weeks, "the same days");
+}
+
+#[test]
+fn most_read_lists_the_books_with_their_time_and_share() {
+    reset(|_| {});
+    write_log(&fixture());
+    let stats = load(TODAY, true);
+    let books = model::most_read::most_read(stats);
+    let rows: Vec<_> = books
+        .iter()
+        .map(|book| (book.title.as_str(), book.time.as_str(), book.share.of(300)))
+        .collect();
+    assert_eq!(
+        rows,
+        [("Dune", "5h 30m", 300), (r#"The "Left" Hand"#, "15m", 13)]
+    );
+}
+
+#[test]
+fn nothing_read_makes_an_empty_model() {
+    reset(|_| {});
+    let stats = load(TODAY, true);
+    let model = model::Model::new(stats, 53);
+    assert!(model.most_read.is_empty());
+    assert!(model.week.iter().all(|day| day.bar.is_none()));
+    assert!(model.hours.iter().all(Option::is_none));
+    assert!(
+        model
+            .heatmap
+            .weeks()
+            .iter()
+            .flatten()
+            .all(|&level| level == 0 || level == model::LATER)
+    );
+}
+
+#[test]
+fn a_reloaded_model_is_the_new_log_s() {
+    reset(|_| {});
+    let stats = load(TODAY, true);
+    let mut model = model::Model::new(stats, 18);
+    write_log(&fixture());
+    stats.reload(TODAY, true);
+    model.reload(stats);
+    let fresh = model::Model::new(stats, 18);
+    assert_eq!(model.heatmap.weeks(), fresh.heatmap.weeks());
+    assert_eq!(
+        model.week.map(|day| day.minutes),
+        fresh.week.map(|day| day.minutes)
+    );
+    let shares = |model: &model::Model| model.hours.map(|bar| bar.map(|share| share.of(100)));
+    assert_eq!(shares(&model), shares(&fresh));
+    assert_eq!(model.most_read.len(), 2);
+    assert_eq!(model.summary[0].1, "30m");
+}
+
+#[test]
+fn a_book_is_read_100_percent_at_most() {
+    let book = |percent| {
+        let none = alloc::string::String::new;
+        model::CurrentBook::new(none(), none(), none(), percent, None).percent
+    };
+    assert_eq!(book(Some(37)), Some(37));
+    assert_eq!(book(Some(100)), Some(100));
+    assert_eq!(book(Some(250)), Some(100));
+    assert_eq!(book(None), None, "unknown");
+}
+
+/// A long history: 1,000 sessions of 150 books. The tally keeps 64 books in
+/// a fixed table and the card lists three, so memory does not grow with it.
+#[test]
+fn a_log_of_150_books_and_1000_sessions_keeps_64_and_ranks_the_top_3() {
+    reset(|_| {});
+    let lines: Vec<String> = (0..1000)
+        .map(|n| {
+            let book = n % 150;
+            let minutes = 1 + book as i64 % 7;
+            session(
+                &format!("doc{book}"),
+                &format!("Book {book}"),
+                n as i64 % 300,
+                minutes * 60,
+            )
+        })
+        .collect();
+    write_log(&lines);
+    let stats = load(TODAY, true);
+    assert_eq!(stats.sessions, 1000);
+    assert_eq!(stats.book_count, 64);
+    let shown: Vec<_> = stats
+        .most_read(3)
+        .map(|book| book.title().to_owned())
+        .collect();
+    assert_eq!(shown.len(), 3);
+    let seconds: Vec<_> = stats.most_read(3).map(|book| book.seconds).collect();
+    assert!(
+        seconds.windows(2).all(|pair| pair[0] >= pair[1]),
+        "{seconds:?}"
+    );
+    assert_eq!(
+        tiles::summary_tiles(stats)[3].1,
+        format::duration(stats.total_seconds)
+    );
 }

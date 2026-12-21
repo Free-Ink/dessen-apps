@@ -19,8 +19,14 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+# Test builds: every XPUI component reports what it is to the screen tests
+# (`dsn test`). `make screens` turns it on; shipped builds do not.
+inspect = ["xpui/inspect", "xpui-dessen/inspect"]
+
 [dependencies]
 xpui.workspace = true
 xpui-dessen.workspace = true
+# The SDK itself, for the calls the plain modules make (files, clock, network):
+# the unit tests stand in for it with tests/xpui/unit/dessen-host.
 dessen.workspace = true
-kit.workspace = true

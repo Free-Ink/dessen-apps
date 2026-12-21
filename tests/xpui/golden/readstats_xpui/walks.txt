@@ -9,10 +9,14 @@ back-to-page1 page1 waiting
 leave page1 [exit 0]
 tap-empty-turns tap-empty-turns waiting
 open-book page1 [launch reader /books/dune.epub]
-open-settings tap-empty-turns [launch home 5]
-open-home page2-focus [launch home 0]
+open-settings open-settings [launch home 5]
+open-home page2-focus [launch home 1]
+one-book one-book waiting
 empty empty waiting
 no-storage no-storage waiting
 import-offer import-offer waiting
-import page1 waiting
+import import waiting
 import-cancel empty waiting
+long-tiles long-tiles waiting
+long-totals long-totals waiting
+long-most-read long-most-read waiting

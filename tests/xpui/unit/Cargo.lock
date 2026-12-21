@@ -56,7 +56,7 @@ name = "readstats-logic"
 version = "0.1.0"
 dependencies = [
  "dessen-host",
- "kit-host",
+ "xpui",
 ]
 
 [[package]]
@@ -65,3 +65,8 @@ version = "0.1.0"
 dependencies = [
  "dessen-host",
 ]
+
+[[package]]
+name = "xpui"
+version = "0.2.0"
+source = "git+https://github.com/XPUI-Framework/xpui-framework?branch=main#bbf706e353a9597f1442e77cf45ac07936df4861"

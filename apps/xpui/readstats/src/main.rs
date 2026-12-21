@@ -1,18 +1,23 @@
-//! Reading stats, as an XPUI home launcher: cards built from the firmware's
-//! reading session log (`/.crosspoint/reading_sessions.jsonl`, one JSON object
-//! per line; see crosspoint-reader `src/sync/ReadingSessionLog.h`). The log is
-//! never trimmed, so it is streamed through a small buffer, not loaded whole.
+//! Reading Stats, an XPUI home launcher: cards built from the firmware's
+//! reading session log (`/.crosspoint/reading_sessions.jsonl`, one JSON
+//! object per line; see crosspoint-reader `src/sync/ReadingSessionLog.h`),
+//! the book being read, and icons for the firmware's own screens.
 //!
-//! The book being read is a card pinned to the bottom of page 1, and every
-//! later page ends in a grid of icons for the firmware's own screens. The
-//! cards flow top to bottom and spill onto further pages, so the same code
-//! fits any panel. Swipes, or a tap on empty space, turn the page. Up and Down
-//! step a focus through the book card, then each icon on page 2, then the
-//! remaining pages; Confirm or a tap opens what is focused or touched. Back
-//! returns to page 1, and on page 1 leaves.
+//! The first page is the summary and the heatmap, with the book being read
+//! pinned to its foot; the other cards flow over the pages after it, cut by
+//! XPUI's `PagedView`, with the icons pinned to the foot of each. Swipes, a
+//! tap on empty space, or Down on a reader with keys turn the page; Back
+//! returns to the first page, and on the first leaves. With an empty log
+//! and a CrossPoint Sync account set up, the first page offers to import
+//! the account's history. See README.md.
 //!
-//! With an empty log and a CrossPoint Sync account set up, page 1 offers to
-//! import the account's history. It is the XPUI version of `apps/readstats.rs`.
+//! The modules, from the data to the screen:
+//! - `support`: small helpers that know nothing of reading stats;
+//! - `data`: what is read from the reader and the network (the log, the
+//!   clock, the book, the import);
+//! - `model`: what the cards show, made ready from the data;
+//! - `views`: the screen's parts, which take the model and only draw it;
+//! - `screen`: the screen, its state and what input does to it.
 
 #![no_std]
 #![no_main]
@@ -20,29 +25,25 @@
 
 extern crate alloc;
 
-mod app_grid;
-mod book_card;
-mod bytes;
-mod cards;
-mod clock;
-mod focus;
-mod format;
-mod glyphs;
-mod json;
-mod layout;
-mod log;
+mod data;
 mod model;
-mod page_view;
-mod paint;
 mod screen;
-mod sync;
+mod support;
+mod views;
 
-use xpui::App;
+use xpui::{App, SelectionStyle};
 
-// Measured on the VM: heap 6608 B at most, stack 4844 B at most (see
-// docs/xpui-apps.md); these leave room to spare.
-dessen::heap!(9472);
-dessen::stack!(6144);
+use crate::data::{clock, log, sync};
+use crate::screen::{Msg, ReadStats};
+use crate::views::sizes::Sizes;
+
+// The most the app uses, measured on the VM (covers at full size, screens up
+// to 1448x1072, keys, swipes and the import): heap 13,808 B, stack 3,308 B.
+// The heap gets 40 % more and the stack 1 KB more, rounded up to 256 bytes,
+// as docs/xpui-apps.md says. README.md has what that means for boards
+// without PSRAM.
+xpui_dessen::heap!(19456);
+xpui_dessen::stack!(4352);
 
 fn app() -> App {
     let clock = clock::Clock::read();
@@ -51,17 +52,12 @@ fn app() -> App {
 
     // Import only into a missing or empty log: one with any lines is this
     // reader's own history.
-    let account = if stats.sessions == 0 && stats.error == 0 && log::is_empty() {
-        sync::Account::load()
-    } else {
-        None
-    };
-    let model = model::Model::new(stats, account.is_some());
-    let focus_ring = xpui_dessen::Device::read().has_buttons;
+    let empty = stats.sessions == 0 && stats.error == 0 && log::is_empty();
+    let account = if empty { sync::Account::load() } else { None };
 
-    let screen = screen::ReadStats::new(model, account, clock, focus_ring);
-
-    App::new(screen)
+    let sizes = Sizes::measure::<Msg>();
+    // The focus is a ring round the control, as CrossPoint's own home draws it.
+    App::new(ReadStats::new(stats, clock, sizes, account)).selection_style(SelectionStyle::ring())
 }
 
 xpui_dessen::main!(app);
