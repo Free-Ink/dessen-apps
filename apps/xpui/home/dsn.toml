@@ -1,0 +1,10 @@
+# dsn's settings for this app, before the global ones: paths are relative to
+# this folder. `dsn config` shows them, `dsn config set KEY VALUE` changes them.
+[firmware]
+x3 = "../../../../../CrossPoint/worktrees/feat-dessen-apps/.pio/build/default"
+
+# Screen-test goldens at 480x800, at the EEGO A4's 552x768 and at the Xteink
+# X3's 528x792 (portrait of its 792x528 panel): problems at those sizes were
+# found only on the devices. A walk runs at a size only when it lists it.
+[test]
+goldens = ["480x800", "552x768", "528x792"]

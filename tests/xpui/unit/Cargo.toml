@@ -16,7 +16,8 @@ members = [
     "lightsout",
     "dice",
     "minimal",
-    "home",
+    # Each app's own unit tests, in its folder (apps/xpui/<app>/tests/unit).
+    "../../../apps/xpui/*/tests/unit",
 ]
 
 [workspace.package]

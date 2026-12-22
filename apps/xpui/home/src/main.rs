@@ -1,10 +1,14 @@
-//! Recents, as an XPUI home launcher: recently opened books, then recently
-//! added ones, each with its cover and how far it is read, over a bar that
-//! reaches every other home destination.
+//! Recents, a home launcher: the books you opened last, then the ones you
+//! added, a page at a time, each with its cover and how far it is read,
+//! over a bar of the reader's own screens. It is the Rust version of
+//! dessen's `apps/home.c`, and looks as that one does. See README.md.
 //!
-//! Tap a book, or move to it with Up and Down and press Confirm. Swipes, or
-//! Left and Right, turn the page; Back opens Files. It is the XPUI version of
-//! dessen's `apps/home.c`.
+//! The modules, from the data to the screen:
+//! - `layout`: the original's sizes, and how many books a page holds;
+//! - `data`: the shelf and the covers, read from the reader, and opening;
+//! - `model`: the page's rows made ready to draw, and the paging;
+//! - `views`: the screen's parts, which only draw what they are given;
+//! - `screen`: the screen, its state and what input does.
 
 #![no_std]
 #![no_main]
@@ -12,23 +16,32 @@
 
 extern crate alloc;
 
+mod data;
 mod layout;
-mod nav_bar;
-mod recents;
+mod model;
 mod screen;
-mod shelf_view;
+mod views;
 
-use xpui::App;
-use xpui::host::Theme;
+use xpui::{App, Renderer};
 
-// Measured on the VM: heap 8576 B at most, stack 1428 B at most (see
-// docs/xpui-apps.md); these leave room to spare.
-dessen::heap!(12032);
-dessen::stack!(2560);
+// Measured with the runner's paint method on every screen (480x800 to
+// 1072x1448), every board, with keys (round the books and the bar), swipes
+// and taps, an empty shelf, and shelves of 3, 12 and 120 books with the
+// longest records and covers: the heap peaks at 11,320 B (eight rows at
+// 1072x1448), the stack at 1,984 B (a tap). Heap: peak +40%; stack: peak +1 KB;
+// both rounded up to 256. The runner's covers are the largest
+// `library::cover` takes (three quarters as wide as tall, 832 B), so a real
+// one is never bigger.
+xpui_dessen::heap!(15872);
+xpui_dessen::stack!(3072);
 
 fn app() -> App {
-    let per_page = layout::books_per_page(Theme::content_area().size.height);
-    App::new(recents::Recents::new(per_page))
+    let screen = Renderer::screen_size();
+    let per_page = layout::books_per_page(screen.height);
+    App::new(screen::Recents::new(
+        per_page,
+        layout::words_room(screen.width),
+    ))
 }
 
 xpui_dessen::main!(app);

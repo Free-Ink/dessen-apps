@@ -1,6 +1,8 @@
-// The nav icons are the C app's (dessen's apps/home_icons.h), copied to
-// icons.h beside this file: each `static const unsigned char ic_<name>[] = {...};` becomes a
-// `const IC_<NAME>: [u8; N]` in $OUT_DIR/icons.rs, with ICON_SZ beside them.
+// The bar's icons are the C app's (dessen's apps/home_icons.h), copied to
+// icons.h beside this file: each `static const unsigned char ic_<name>[] = {...};`
+// becomes a `const IC_<NAME>: [u8; N]` in $OUT_DIR/icons.rs, with ICON_SIZE
+// beside them. dessen's set bit is ink and XPUI's clear bit is, so each byte
+// is inverted here, once.
 use std::{env, fs, path::PathBuf};
 
 fn main() {
@@ -11,14 +13,24 @@ fn main() {
     );
     for line in text.lines() {
         if let Some(size) = line.strip_prefix("#define ICON_SZ ") {
-            out.push_str(&format!("const ICON_SZ: i32 = {};\n", size.trim()));
+            out.push_str(&format!("pub const ICON_SIZE: i32 = {};\n", size.trim()));
         } else if let Some(rest) = line.strip_prefix("static const unsigned char ic_") {
             let (name, bytes) = rest.split_once("[] = {").expect("an icon array");
-            let bytes = bytes.trim_end_matches("};").trim();
-            let n = bytes.split(',').filter(|b| !b.trim().is_empty()).count();
+            let bytes: Vec<String> = bytes
+                .trim_end_matches("};")
+                .split(',')
+                .map(str::trim)
+                .filter(|byte| !byte.is_empty())
+                .map(|byte| {
+                    let ink = u8::from_str_radix(byte.trim_start_matches("0x"), 16).unwrap();
+                    format!("{:#04x}", !ink)
+                })
+                .collect();
             out.push_str(&format!(
-                "const IC_{}: [u8; {n}] = [{bytes}];\n",
-                name.to_uppercase()
+                "pub static IC_{}: [u8; {}] = [{}];\n",
+                name.to_uppercase(),
+                bytes.len(),
+                bytes.join(", ")
             ));
         }
     }
