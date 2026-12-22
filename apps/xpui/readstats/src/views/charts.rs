@@ -1,11 +1,12 @@
 //! The two bar charts: minutes per day over the last week, and reading by
-//! the hour it started. The bars are drawn; every label is a `Text`.
+//! the hour it started. A day's bar is a `Rectangle`, the hours' 24 bars
+//! are drawn; every label is a `Text`.
 
 use xpui::prelude::*;
-use xpui::{Alignment, Alignment2D, Canvas, Edges, Font, Pen, Rect, Rectangle};
+use xpui::{Alignment, Alignment2D, Canvas, Divider, Edges, Font, GroupBox, Pen, Rect, Rectangle};
 
 use crate::model::{Share, WeekDay};
-use crate::views::Card;
+use crate::views::styles::SECTION;
 
 /// How far the labels under a chart are from its baseline: 4 pixels below
 /// the bars, the baseline's own pixel counted.
@@ -23,7 +24,7 @@ impl<M: 'static> View<M> for WeekCard<'_> {
         // at most (1,440), which fit a seventh of the card.
         let columns = self.days.iter().map(|&day| DayColumn { day });
         let chart = HStack::new(0).extend(columns.map(Modifiers::<M>::flexible));
-        Card::new("Last 7 days (minutes)", chart)
+        GroupBox::new("Last 7 days (minutes)", chart).box_style(SECTION)
     }
 }
 
@@ -43,26 +44,21 @@ impl<M: 'static> View<M> for DayColumn {
         let minutes = day
             .bar
             .map(|_| Text::new(xpui::join!(day.minutes)).font(small));
-        let bar = Canvas::new(|pen: &Pen, bounds: Rect| {
-            // Three fifths of the column, centred.
-            let width = bounds.width() * 3 / 5;
-            let x = bounds.x() + bounds.width() / 5;
-            pen.fill(
-                Rect::new(x, bounds.y(), width, bounds.height()),
-                Shape::Rect,
-                Ink::Black,
-            );
-        });
+        // The column less half a line on each side.
+        let bar = Rectangle::new()
+            .fill(Ink::Black)
+            .frame(NATURAL.height(height))
+            .padding_edges(Edges::HORIZONTAL, line / 2);
         let bars = VStack::new(0)
             .align(Alignment::Center)
             .push(Spacer::new())
             .push(minutes)
-            .push(bar.frame(NATURAL.height(height)))
+            .push(bar)
             .frame(NATURAL.height(line + area));
         VStack::new(0)
             .align(Alignment::Center)
             .push(bars)
-            .push(Baseline)
+            .push(baseline())
             .push(
                 Text::new(day.name)
                     .font(small)
@@ -106,10 +102,10 @@ impl<M: 'static> View<M> for HourCard<'_> {
         let labels = hstack![0; label("0:00"), label("6:00"), label("12:00"), label("18:00")];
         let chart = vstack![0;
             bars.frame(NATURAL.height(area)),
-            Baseline,
+            baseline(),
             labels.padding_edges(Edges::TOP, LABEL_GAP),
         ];
-        Card::new("Time of day", chart)
+        GroupBox::new("Time of day", chart).box_style(SECTION)
     }
 }
 
@@ -120,10 +116,6 @@ fn bar_length(bar: Option<Share>, area: i32) -> i32 {
 }
 
 /// The dark line a chart's bars stand on.
-struct Baseline;
-
-impl<M: 'static> View<M> for Baseline {
-    fn body(self) -> impl View<M> {
-        Rectangle::new().fill(Ink::Grey).frame(NATURAL.height(1))
-    }
+fn baseline() -> Divider {
+    Divider::new().ink(Ink::Grey)
 }

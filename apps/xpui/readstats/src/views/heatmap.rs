@@ -2,11 +2,11 @@
 //! the day's reading was.
 
 use xpui::prelude::*;
-use xpui::{Canvas, Font, Pen, Rect, Size};
+use xpui::{Canvas, Font, GroupBox, HStack, Pen, Rect, Rectangle, Size};
 
 use crate::model::LATER;
 use crate::model::heatmap::{heat_cell, heat_fit, heat_heights, heat_rows, heat_spacing};
-use crate::views::Card;
+use crate::views::styles::SECTION;
 
 /// "Last N weeks": a column per week, newest on the right and Sunday on
 /// top, each day's level as a shade, with the four shades in a legend
@@ -21,7 +21,6 @@ impl<M: 'static> View<M> for HeatmapCard<'_> {
     fn body(self) -> impl View<M> {
         let small_line = Font::ui_small().line_height();
         let (cell, spacing) = heat_cell(small_line);
-        let pitch = cell + spacing;
         let weeks = self.weeks;
         let days = Canvas::new(move |pen: &Pen, bounds: Rect| {
             let side = heat_fit(bounds.height(), small_line);
@@ -46,15 +45,22 @@ impl<M: 'static> View<M> for HeatmapCard<'_> {
             let (least, most) = heat_heights(small_line);
             Size::new(offered.width, offered.height.clamp(least, most))
         });
-        let legend = Canvas::new(move |pen: &Pen, bounds: Rect| {
-            for level in 0..4 {
-                let x = bounds.x() + i32::from(level) * pitch;
-                shade(pen, Rect::new(x, bounds.y(), cell, cell), level);
-            }
-        });
+        // The four shades, as the days show them.
+        let swatch = |level: u8| {
+            let square = Rectangle::new();
+            let square = match level {
+                0 => square.stroke(1),
+                1 => square.fill(Ink::LightGrey),
+                2 => square.fill(Ink::Grey),
+                _ => square.fill(Ink::Black),
+            };
+            square.frame(NATURAL.width(cell).height(cell))
+        };
+        let legend = HStack::new(spacing).extend((0..4).map(swatch));
         let caption = xpui::join!("Last ", weeks.len(), " weeks");
-        Card::new(caption, days.flexible())
-            .accessory(legend.frame(NATURAL.width(4 * pitch - spacing).height(cell)))
+        GroupBox::new(caption, days.flexible())
+            .accessory(legend)
+            .box_style(SECTION)
     }
 }
 

@@ -20,6 +20,16 @@ impl Share {
         }
     }
 
+    /// The part, for a bar that measures it against the whole itself.
+    pub fn part(self) -> u32 {
+        self.part
+    }
+
+    /// The whole, never zero.
+    pub fn whole(self) -> u32 {
+        self.whole.get()
+    }
+
     /// Its length out of `length` pixels.
     pub fn of(self, length: i32) -> i32 {
         (self.part * length.max(0) as u32 / self.whole) as i32

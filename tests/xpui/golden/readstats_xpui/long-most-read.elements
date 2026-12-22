@@ -1,30 +1,30 @@
-text 40,336 24x18 | 0:00
-text 343,179 21x18 | 120
-text 240,336 31x18 | 12:00
-text 396,112 28x18 | 1573
-text 340,336 31x18 | 18:00
+text 36,332 24x18 | 0:00
+text 344,179 21x18 | 120
+text 240,332 31x18 | 12:00
+text 399,112 28x18 | 1573
+text 342,332 31x18 | 18:00
 text 179,16 37x34 | 2/3
-text 403,462 37x18 | 2h 0m
+text 407,462 37x18 | 2h 0m
 text 16,16 151x34 | 4:00 PM  72%
-text 389,408 51x18 | 66h 13m
-text 140,336 24x18 | 6:00
+text 393,408 51x18 | 66h 13m
+text 138,332 24x18 | 6:00
 text 226,641 26x18 | Files
 text 233,206 12x18 | Fr
-text 40,88 126x18 | Last 7 days (minutes)
+text 36,90 126x18 | Last 7 days (minutes)
 text 77,641 42x18 | Library
-text 400,206 20x18 | Mo
-text 40,384 61x18 | Most read
+text 403,206 20x18 | Mo
+text 36,378 61x18 | Most read
 text 363,641 34x18 | OPDS
 text 76,761 44x18 | Plugins
-text 289,206 14x18 | Sa
+text 290,206 14x18 | Sa
 text 355,761 49x18 | Settings
-text 346,206 15x18 | Su
-text 175,206 15x18 | Th
-text 40,462 335x34 | The Left Hand of Darkness an
-text 40,408 310x34 | The Secret of Secrets, Book
-text 40,254 69x18 | Time of day
+text 347,206 15x18 | Su
+text 173,206 15x18 | Th
+text 36,454 335x34 | The Left Hand of Darkness an
+text 36,400 310x34 | The Secret of Secrets, Book
+text 36,252 69x18 | Time of day
 text 214,761 49x18 | Transfer
-text 61,206 15x18 | Tu
-text 116,206 19x18 | We
-text 350,408 18x34 | …
-text 375,462 18x34 | …
+text 57,206 15x18 | Tu
+text 113,206 19x18 | We
+text 346,400 18x34 | …
+text 371,454 18x34 | …

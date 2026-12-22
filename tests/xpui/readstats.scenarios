@@ -54,21 +54,21 @@ walk import-cancel fs=fixtures/sync net=fixtures/sync-server : c
 # fonts at 480x800 (an X4 Pro's or an EEGO A4's): "Books' worth read" does
 # not fit its tile there, as on the reader.
 walk long-tiles fs=fixtures/readstats-long sizes=480x800,800x480,1448x1072,1072x1448,320x800 expect="Today" :
-check card "Total time" inside pages
-check card "Today" at least as wide as card "Total time"
-check card "Total time" at least as wide as card "Today"
+check group "Total time" inside pages
+check group "Today" at least as wide as group "Total time"
+check group "Total time" at least as wide as group "Today"
 walk long-totals fs=fixtures/readstats-long sizes=480x800,800x480,1448x1072,1072x1448,320x800 expect="Sessions" : ^ ^ ^
-check card "Books' worth read" inside pages
-check card "Best streak" at least as wide as card "Books' worth read"
-check card "Books' worth read" at least as wide as card "Best streak"
-check card "Sessions" at least as wide as card "Average session"
-check card "Average session" at least as wide as card "Sessions"
-check card "Sessions" at least as wide as card "Books' worth read"
-check card "Books' worth read" at least as wide as card "Sessions"
+check group "Books' worth read" inside pages
+check group "Best streak" at least as wide as group "Books' worth read"
+check group "Books' worth read" at least as wide as group "Best streak"
+check group "Sessions" at least as wide as group "Average session"
+check group "Average session" at least as wide as group "Sessions"
+check group "Sessions" at least as wide as group "Books' worth read"
+check group "Books' worth read" at least as wide as group "Sessions"
 # A long title gives way to its time, which stays in the card.
 walk long-most-read fs=fixtures/readstats-long sizes=480x800,320x800 expect="Most read" : ^
-check card "Most read" inside pages
-check card "Most read" aligned right with card "Time of day"
-check "66h 13m" inside card "Most read"
-check "2h 0m" inside card "Most read"
+check group "Most read" inside pages
+check group "Most read" aligned right with group "Time of day"
+check "66h 13m" inside group "Most read"
+check "2h 0m" inside group "Most read"
 check "66h 13m" right of "The Secret of Secrets, Book One of the Long Sequence"
