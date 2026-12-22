@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "dessen"
 version = "0.2.0"
-source = "git+https://github.com/Free-Ink/dessen?branch=master#d9de61fe2f6d02dfbe973b73a7e6ad9e8e6dda0a"
+source = "git+https://github.com/Free-Ink/dessen?branch=master#0d9a4f039feefec5801379d9d6dcf817953b9930"
 
 [[package]]
 name = "dice_xpui"
@@ -60,8 +60,6 @@ dependencies = [
 name = "minimal_xpui"
 version = "0.1.0"
 dependencies = [
- "dessen",
- "kit",
  "xpui",
  "xpui-dessen",
 ]
@@ -98,6 +96,7 @@ dependencies = [
 [[package]]
 name = "xpui"
 version = "0.2.0"
+source = "git+https://github.com/XPUI-Framework/xpui-framework?branch=main#2de9d4b4de2cb584212aa4d0905fbcce0b48f3af"
 
 [[package]]
 name = "xpui-chrome"

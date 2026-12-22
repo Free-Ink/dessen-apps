@@ -1,38 +1,34 @@
-//! The screen: the entries as a list, under the clock and battery.
+//! The launcher's one screen: the status line at the top, and the menu in
+//! the middle of the screen.
 
-use alloc::string::String;
-use alloc::vec::Vec;
-use xpui::{Button, List, ListRow, NavigationScreen, Screen, View};
+use xpui::prelude::*;
+use xpui::{ClockFormat, StatusText};
 
-use crate::menu::{self, MENU, Open};
+use crate::board;
+use crate::menu::{self, Entry};
+use crate::views::{MenuList, StatusLine};
 
+/// What the screen's entries ask for.
 #[derive(Clone, Copy)]
 pub enum Msg {
+    /// Open the entry at this index.
     Open(usize),
-    /// Back, claimed so that it does not leave the device's root screen.
-    Stay,
 }
 
+/// The home screen. What it shows is read once, when the launcher starts:
+/// the firmware runs it again each time what it opened exits.
 pub struct Home {
-    entries: Vec<(&'static str, Open)>,
-    book: Option<String>,
-    status: String,
+    entries: &'static [Entry],
+    status: StatusText<'static>,
 }
 
 impl Home {
+    /// Reads from the board whether there is a book to continue, and the
+    /// time and the charge for the status line.
     pub fn new() -> Self {
-        let book = menu::current_book();
-        let mut entries = Vec::new();
-        if book.is_some() {
-            entries.push(("Continue Reading", Open::Book));
-        }
-
-        entries.extend(MENU);
-
         Home {
-            entries,
-            book,
-            status: kit::status(None),
+            entries: menu::entries(board::has_book()),
+            status: xpui_dessen::status::status(ClockFormat::TwelveHour),
         }
     }
 }
@@ -41,24 +37,15 @@ impl Screen for Home {
     type Message = Msg;
 
     fn body(&self) -> impl View<Msg> {
-        let rows = self
-            .entries
-            .iter()
-            .enumerate()
-            .map(|(index, (label, _))| ListRow::new(*label).on_tap(Msg::Open(index)));
-
-        NavigationScreen::new(List::new().extend(rows)).title(self.status.clone())
-    }
-
-    fn on_key(&self, key: Button) -> Option<Msg> {
-        (key == Button::Back).then_some(Msg::Stay)
+        ZStack::new()
+            .push(StatusLine::new(self.status.text()))
+            .push(MenuList::new(self.entries, Msg::Open))
     }
 
     fn update(&mut self, message: Msg) {
-        if let Msg::Open(index) = message
-            && let Some((_, entry)) = self.entries.get(index)
-        {
-            menu::open(*entry, self.book.as_deref());
+        let Msg::Open(index) = message;
+        if let Some(entry) = self.entries.get(index) {
+            board::open(entry.opens);
         }
     }
 }

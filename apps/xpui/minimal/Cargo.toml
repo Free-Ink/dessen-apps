@@ -19,8 +19,11 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+# Test builds only (`make screens`): every XPUI component reports what it is
+# to the screen tests, `dsn test` (dsn_describe). Shipped builds leave it off.
+inspect = ["xpui/inspect", "xpui-dessen/inspect"]
+
 [dependencies]
 xpui.workspace = true
 xpui-dessen.workspace = true
-dessen.workspace = true
-kit.workspace = true

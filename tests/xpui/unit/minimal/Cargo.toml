@@ -10,4 +10,3 @@ workspace = true
 
 [dependencies]
 dessen.workspace = true
-kit.workspace = true

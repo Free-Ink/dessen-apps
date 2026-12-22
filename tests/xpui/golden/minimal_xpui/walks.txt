@@ -6,4 +6,4 @@ continue-reading root [launch reader /books/dune.epub]
 library next [launch home 1]
 dice dice [launch app /plugins/dice/app.bin]
 back-stays root waiting
-tap-files root [launch home 0]
+tap-files tap-files [launch home 0]

@@ -48,7 +48,6 @@ name = "minimal-logic"
 version = "0.1.0"
 dependencies = [
  "dessen-host",
- "kit-host",
 ]
 
 [[package]]
@@ -69,3 +68,4 @@ dependencies = [
 [[package]]
 name = "xpui"
 version = "0.2.0"
+source = "git+https://github.com/XPUI-Framework/xpui-framework?branch=main#2de9d4b4de2cb584212aa4d0905fbcce0b48f3af"
