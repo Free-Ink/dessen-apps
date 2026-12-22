@@ -6,14 +6,14 @@ use alloc::string::String;
 pub fn duration(seconds: u32) -> String {
     let (hours, minutes) = (seconds / 3600, seconds / 60 % 60);
     match hours {
-        0 => kit::join!(minutes, "m"),
-        1..=99 => kit::join!(hours, "h ", minutes, "m"),
-        _ => kit::join!(hours, "h"),
+        0 => xpui::join!(minutes, "m"),
+        1..=99 => xpui::join!(hours, "h ", minutes, "m"),
+        _ => xpui::join!(hours, "h"),
     }
 }
 
 /// "1 day", "12 days".
 pub fn days(count: u32) -> String {
     let unit = if count == 1 { "day" } else { "days" };
-    kit::join!(count, " ", unit)
+    xpui::join!(count, " ", unit)
 }

@@ -10,4 +10,5 @@ workspace = true
 
 [dependencies]
 dessen.workspace = true
-kit.workspace = true
+# For `xpui::join!`, which the formats use; nothing of XPUI's views.
+xpui = { git = "https://github.com/XPUI-Framework/xpui-framework", branch = "main" }

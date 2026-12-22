@@ -1,7 +1,7 @@
 //! The reading session log, tallied: time per day and per hour, totals, and
 //! time per book.
 
-use crate::json;
+use crate::support::json;
 
 /// Where the firmware keeps the log.
 pub const LOG: &[u8] = b"/.crosspoint/reading_sessions.jsonl";

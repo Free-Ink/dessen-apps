@@ -1,112 +1,277 @@
-//! The screen: which page is shown, the key focus, and opening things.
+//! The screen: the cards cut into pages, the book card and the icons pinned
+//! under them, the import from CrossPoint Sync, and what each key, swipe
+//! and tap does.
 
-use alloc::rc::Rc;
-use core::cell::RefCell;
-use kit::Face;
-use xpui::host::{SwipeDir, Theme};
-use xpui::{Button, NavigationScreen, Point, Rect, Renderer, Screen, View};
+use alloc::boxed::Box;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use xpui::host::SwipeDir;
+use xpui::prelude::*;
+use xpui::{
+    Alignment2D, ClockFormat, Insets, Key, LoadingView, NavigationScreen, PagedView, Paging, Point,
+};
 
-use crate::app_grid::{APP_COUNT, APPS};
-use crate::clock::Clock;
-use crate::focus::{first_stop, page_of};
-use crate::layout::GUTTER;
-use crate::model::Model;
-use crate::page_view::PageView;
-use crate::sync::Account;
+use crate::data::book::current_book;
+use crate::data::clock::Clock;
+use crate::data::log::Stats;
+use crate::data::sync::{Account, ExportLink, Failure, Password};
+use crate::model::{CurrentBook, Model};
+use crate::views::sizes::{GAP, GUTTER, Sizes};
+use crate::views::{
+    BookCard, EmptyStats, HOME_SCREENS, HeatmapCard, HomeIcons, HourCard, MostReadCard, TileGrid,
+    WeekCard, book_card_least,
+};
 
+/// What the reader asked for, or what the import is ready to do next.
 #[derive(Clone, Copy)]
 pub enum Msg {
-    /// Move the focus to a stop; see `focus`.
-    Focus(i32),
-    /// Open what a focus stop stands for.
-    Open(i32),
+    /// Open the book on the card.
+    OpenBook,
+    /// Open the firmware screen of icon `index`.
+    OpenHome(usize),
+    NextPage,
+    PreviousPage,
+    /// Back to the first page.
+    FirstPage,
+    /// The next page, or the first after the last.
+    TurnRound,
+    /// Import the history from CrossPoint Sync: ask the password.
     Import,
+    /// Ask the server where the history is (sent by `tick`).
+    Connect,
+    /// Download it (sent by `tick`).
+    Download,
 }
 
+/// Where an import is: each step blocks, so the screen shows what it is
+/// doing, and `tick` starts the step on the frame after.
+enum Import {
+    Idle,
+    Connecting(Password),
+    Downloading(ExportLink),
+}
+
+/// The screen's state.
 pub struct ReadStats {
-    model: Rc<RefCell<Model>>,
-    stop: i32,
-    /// Whether to ring the focused icon: only boards with keys need it.
-    focus_ring: bool,
-    account: Option<Account>,
+    stats: &'static mut Stats,
     clock: Clock,
+    sizes: Sizes,
+    book: Option<CurrentBook>,
+    /// What the cards show, made ready when the log is read; on the heap,
+    /// so that moving the screen does not copy it on the stack.
+    model: Box<Model>,
+    paging: Paging,
+    /// The time and the battery, for the bar.
+    status: String,
+    /// The account to import from, while the first page offers it.
+    account: Option<Account>,
+    /// What the last import attempt had to say.
+    note: Failure,
+    import: Import,
 }
 
 impl ReadStats {
-    pub fn new(model: Model, account: Option<Account>, clock: Clock, focus_ring: bool) -> Self {
+    pub fn new(
+        stats: &'static mut Stats,
+        clock: Clock,
+        sizes: Sizes,
+        account: Option<Account>,
+    ) -> Self {
         ReadStats {
-            model: Rc::new(RefCell::new(model)),
-            stop: 0,
-            focus_ring,
-            account,
+            model: Model::new(stats, sizes.weeks),
+            book: current_book(),
+            stats,
             clock,
+            sizes,
+            paging: Paging::new(),
+            status: status_line(),
+            account,
+            note: "",
+            import: Import::Idle,
         }
     }
 
-    fn page(&self) -> i32 {
-        page_of(self.stop)
-    }
-
-    fn pages(&self) -> i32 {
-        self.model.borrow().pages()
-    }
-
-    /// The first stop of the page after this one, or the one before.
-    fn turn(&self, forward: bool) -> Msg {
-        let page = if forward {
-            (self.page() + 1).min(self.pages() - 1)
-        } else {
-            (self.page() - 1).max(0)
-        };
-        Msg::Focus(first_stop(page))
-    }
-
-    /// Opens what focus `stop` stands for. The open calls end the app when
-    /// they succeed.
-    fn open(&self, stop: i32) {
-        let model = self.model.borrow();
-        match stop {
-            0 => {
-                if let Some(book) = &model.book_card.book {
-                    dessen::dsn_open_book(book.path.as_bytes());
+    /// What the pages show, in the order it flows down them. The first
+    /// item is a blank page: the first page is drawn over it, by
+    /// `first_page`, in the whole room, so that its book card can take
+    /// what the cards above it leave. The rest flow over the pages after
+    /// it, in the room left above the icons. With nothing to count the
+    /// second page holds only the icons.
+    fn items(&self) -> Vec<AnyView<'_, Msg>> {
+        let whole_page = NATURAL.max_height(INFINITY);
+        let first = Spacer::new().frame(whole_page).boxed();
+        if self.stats.sessions == 0 {
+            return vec![first, Spacer::new().frame(whole_page).boxed()];
+        }
+        let (model, wide) = (&self.model, self.sizes.wide);
+        let mut items = vec![
+            first,
+            WeekCard { days: &model.week }.boxed(),
+            HourCard {
+                hours: &model.hours,
+            }
+            .boxed(),
+        ];
+        if !model.most_read.is_empty() {
+            items.push(
+                MostReadCard {
+                    books: &model.most_read,
                 }
+                .boxed(),
+            );
+        }
+        items.push(
+            TileGrid {
+                tiles: &model.totals,
+                wide,
             }
-            stop if (1..=APP_COUNT).contains(&stop) => {
-                dessen::dsn_open_home(APPS[stop as usize - 1].1);
-            }
-            _ => {}
+            .boxed(),
+        );
+        items
+    }
+
+    /// The first page: the summary and the heatmap (or, with nothing to
+    /// count, what to do), then the book card at the foot, which grows into
+    /// the room they leave, up to a cover at its tallest. The stack keeps
+    /// the card its least room: when the cards above leave less, the
+    /// heatmap's squares give way.
+    fn first_page(&self) -> impl View<Msg> + '_ {
+        let (model, wide) = (&self.model, self.sizes.wide);
+        let mut page = VStack::new(GAP);
+        if self.stats.sessions == 0 {
+            page = page.push(self.empty_stats());
+        } else {
+            page = page
+                .push(TileGrid {
+                    tiles: &model.summary,
+                    wide,
+                })
+                // Framed to its own height: a card takes the width, which
+                // would make it share the height left with the book card.
+                .push(
+                    HeatmapCard {
+                        weeks: model.heatmap.weeks(),
+                    }
+                    .frame(NATURAL),
+                );
+        }
+        let Some(book) = &self.book else {
+            return page.keep_room(0);
+        };
+        let foot = NATURAL
+            .max_width(INFINITY)
+            .max_height(INFINITY)
+            .alignment(Alignment2D::BOTTOM);
+        let card = BookCard {
+            book,
+            open: Msg::OpenBook,
+        };
+        page.push(card.frame(foot)).keep_room(book_card_least())
+    }
+
+    /// What is pinned under the cards: the icons; on the first page their
+    /// room, kept blank, so that every page is cut to the same height.
+    fn footer(&self) -> HomeIcons<Msg> {
+        let open = (self.paging.page() > 0).then_some(Msg::OpenHome as fn(usize) -> Msg);
+        HomeIcons {
+            wide: self.sizes.wide,
+            open,
         }
     }
 
-    fn import(&mut self) {
-        let Some(account) = &self.account else { return };
-        let layout = self.model.borrow().layout;
-        let origin = Theme::content_area().origin;
-        // The download blocks this screen, so its progress is painted here,
-        // outside xpui's frame.
-        let show = |message: &str| {
-            let area = Rect::new(origin.x, origin.y, layout.width, layout.height);
-            Renderer::fill_rect(area, false);
-            let top = origin.y + layout.height / 2 - layout.body_line;
-            let (left, width) = (origin.x + GUTTER, layout.content_width());
-            kit::paragraph(left, top, width, message, Face::BODY, 3);
-            dessen::dsn_refresh();
+    /// The first page with no sessions to count: what to do, and the
+    /// import when there is an account.
+    fn empty_stats(&self) -> EmptyStats<'_, Msg> {
+        let message = if self.stats.error == dessen::DSN_ERR_UNAVAILABLE {
+            "Reading stats need newer firmware."
+        } else if self.account.is_some() {
+            "No reading sessions yet. Read a book, or bring your history from CrossPoint Sync."
+        } else {
+            "No reading sessions yet. Read a book and come back."
         };
-        let result = account.import(self.clock.offset_minutes, &show);
-        let mut model = self.model.borrow_mut();
+        EmptyStats {
+            message,
+            import: self.account.as_ref().map(|_| Msg::Import),
+            note: self.note,
+        }
+    }
+
+    /// The pages and what is pinned under them, inside the margins; on the
+    /// first page, the first page laid over them.
+    fn pages(&self) -> impl View<Msg> + '_ {
+        let margins = Insets::symmetric(GUTTER, GAP);
+        let first = (self.paging.page() == 0).then(|| self.first_page().padding(margins));
+        let pages = vstack![GAP;
+            PagedView::new(self.paging.clone(), GAP, self.items()).flexible(),
+            self.footer(),
+        ]
+        .padding(margins);
+        ZStack::new()
+            .align(Alignment2D::TOP)
+            .push(pages)
+            .push(first)
+    }
+
+    /// Opens the book on the card; the app ends when the reader opens.
+    fn open_book(&self) {
+        if let Some(book) = &self.book {
+            dessen::dsn_open_book(book.path.as_bytes());
+        }
+    }
+
+    /// Step 1 of the import: the password. A cancelled prompt takes the
+    /// offer away until the next launch.
+    fn ask_password(&mut self) {
+        let Some(account) = &self.account else { return };
+        match account.ask_password() {
+            Ok(password) => self.import = Import::Connecting(password),
+            Err(failure) => self.finish_import(Err(failure)),
+        }
+    }
+
+    /// Step 2: where the history is.
+    fn connect(&mut self) {
+        let (Some(account), Import::Connecting(password)) = (&self.account, &self.import) else {
+            return;
+        };
+        match account.export_link(password, self.clock.offset_minutes) {
+            Ok(link) => self.import = Import::Downloading(link),
+            Err(failure) => self.finish_import(Err(failure)),
+        }
+    }
+
+    /// Step 3: the download.
+    fn download(&mut self) {
+        let Import::Downloading(link) = &self.import else {
+            return;
+        };
+        let downloaded = link.download();
+        self.finish_import(downloaded);
+    }
+
+    /// After the import: the log read again, or what went wrong.
+    fn finish_import(&mut self, result: Result<(), Failure>) {
+        self.import = Import::Idle;
         match result {
             Ok(()) => {
-                model.stats.reload(self.clock.today, self.clock.valid);
-                model.offer = false;
+                self.stats.reload(self.clock.today, self.clock.valid);
+                self.model.reload(self.stats);
+                self.account = None;
+                self.paging.reset();
             }
-            // Cancelled: Confirm opens the book again until the next launch.
-            Err(message) => {
-                model.offer = !message.is_empty();
-                model.note = message;
-            }
+            Err("") => self.account = None,
+            Err(failure) => self.note = failure,
         }
-        model.place_book_card();
-        self.stop = 0;
+    }
+}
+
+/// The bar's line: the time and the battery, or "Home" without either.
+fn status_line() -> String {
+    let status = xpui_dessen::status::status(ClockFormat::TwelveHour);
+    match status.text() {
+        "" => String::from("Home"),
+        text => String::from(text),
     }
 }
 
@@ -114,53 +279,78 @@ impl Screen for ReadStats {
     type Message = Msg;
 
     fn body(&self) -> impl View<Msg> {
-        let page = self.page();
-        let focused = (self.focus_ring && page == 1).then(|| (self.stop - 1) as usize);
-        let view = PageView {
-            model: self.model.clone(),
-            page,
-            focused,
+        let content = match &self.import {
+            Import::Idle => Either::First(self.pages()),
+            Import::Connecting(_) => Either::Second(LoadingView::new("Connecting...")),
+            Import::Downloading(link) => Either::Second(LoadingView::new(link.progress())),
         };
-        let position = kit::join!(page + 1, "/", self.pages());
-        NavigationScreen::new(view).title(kit::status(Some(&position)))
+        NavigationScreen::new(content)
+            .title(self.status.as_str())
+            .paging(self.paging.clone())
+            .bar_rule(false)
     }
 
-    fn on_key(&self, key: Button) -> Option<Msg> {
-        let offer = self.model.borrow().offer;
-        // Page 2 is always there, and ends at its last icon.
-        let last = first_stop(self.pages() - 1).max(APP_COUNT);
+    /// Back on a later page goes to the first; on the first it is left to
+    /// XPUI, which ends the app. On a reader with keys and no touch, Down
+    /// turns every page but the last, where Up and Down are left to XPUI to
+    /// walk the icons; Up turns back from a page between the first and the
+    /// last. Confirm is XPUI's: it opens what is selected.
+    fn on_key(&self, key: Key) -> Option<Msg> {
+        let page = self.paging.page();
+        let before_last = page + 1 < self.paging.count();
         match key {
-            Button::Confirm if offer && self.page() == 0 => Some(Msg::Import),
-            Button::Confirm => Some(Msg::Open(self.stop)),
-            // Back on page 1 is left to xpui, which ends the app.
-            Button::Back if self.stop == 0 => None,
-            Button::Back => Some(Msg::Focus(0)),
-            Button::Up | Button::Left => Some(Msg::Focus((self.stop - 1).max(0))),
-            Button::Down | Button::Right => Some(Msg::Focus((self.stop + 1).min(last))),
-            Button::PageForward => Some(self.turn(true)),
-            Button::PageBack => Some(self.turn(false)),
+            Key::Back if page > 0 => Some(Msg::FirstPage),
+            Key::Down if before_last => Some(Msg::NextPage),
+            Key::Up if page > 0 && before_last => Some(Msg::PreviousPage),
+            Key::PageForward => Some(Msg::NextPage),
+            Key::PageBack => Some(Msg::PreviousPage),
             _ => None,
         }
     }
 
     fn on_swipe(&self, direction: SwipeDir) -> Option<Msg> {
         match direction {
-            SwipeDir::Up | SwipeDir::Left => Some(self.turn(true)),
-            SwipeDir::Down | SwipeDir::Right => Some(self.turn(false)),
+            SwipeDir::Up | SwipeDir::Left => Some(Msg::NextPage),
+            SwipeDir::Down | SwipeDir::Right => Some(Msg::PreviousPage),
             SwipeDir::None => None,
         }
     }
 
+    /// A tap on empty space turns to the next page, round to the first.
     fn on_background_tap(&self, _point: Point) -> Option<Msg> {
-        // A tap on empty space turns to the next page, round to the first.
-        Some(Msg::Focus(first_stop((self.page() + 1) % self.pages())))
+        Some(Msg::TurnRound)
+    }
+
+    fn tick(&self) -> Option<Msg> {
+        match self.import {
+            Import::Idle => None,
+            Import::Connecting(_) => Some(Msg::Connect),
+            Import::Downloading(_) => Some(Msg::Download),
+        }
     }
 
     fn update(&mut self, message: Msg) {
         match message {
-            Msg::Focus(stop) => self.stop = stop,
-            Msg::Open(stop) => self.open(stop),
-            Msg::Import => self.import(),
+            Msg::OpenBook => self.open_book(),
+            Msg::OpenHome(index) => {
+                dessen::dsn_open_home(HOME_SCREENS[index].home);
+            }
+            Msg::NextPage => {
+                self.paging.next();
+            }
+            Msg::PreviousPage => {
+                self.paging.previous();
+            }
+            Msg::FirstPage => self.paging.reset(),
+            Msg::TurnRound => {
+                if !self.paging.next() {
+                    self.paging.reset();
+                }
+            }
+            Msg::Import => self.ask_password(),
+            Msg::Connect => self.connect(),
+            Msg::Download => self.download(),
         }
+        self.status = status_line();
     }
 }
