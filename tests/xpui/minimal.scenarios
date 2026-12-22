@@ -1,12 +1,30 @@
-# Minimal: a launcher list over the recents fixture; Back does nothing.
+# Minimal: a centred launcher menu over the recents fixture; Back does nothing.
 app = minimal_xpui
+standards = taps actions
 
 walk root :
+# No bar: the time and the charge in the small face, centred at the top, and
+# the menu under them, every entry centred on the same middle.
+check "4:00 PM  72%" is font=small
+check "Continue Reading" below "4:00 PM  72%"
+check "Continue Reading" centered with "4:00 PM  72%"
+check "Library" below "Continue Reading"
+check "Library" centered with "Continue Reading"
+check "Settings" below "Dice"
+check "Settings" centered with "Dice"
+# The selected entry is bold, the others regular, all in the title face.
+check "Continue Reading" is font=title bold=yes
+check "Library" is font=title bold=no
 walk next : n
+check "Library" is bold=yes
+check "Continue Reading" is bold=no
 walk to-settings : n n n n
+check "Settings" is bold=yes
 walk wraps : p
+check "Settings" is bold=yes
 walk continue-reading : c
 walk library : n c
 walk dice : n n n c
 walk back-stays : b
+check "Continue Reading" is bold=yes
 walk tap-files board=touch : @Files
