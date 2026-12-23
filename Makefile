@@ -23,7 +23,7 @@ DSN ?= $(DESSEN_CLI)/target/release/dsn
 # The apps migrated to XPUI 0.2, the ones built and tested (kit, and the apps
 # still on it, wait outside the workspace: apps/xpui/Cargo.toml). Each
 # migration adds its app here and to the workspace's members.
-APPS = hello home lightsout minimal readstats
+APPS = dice hello home lightsout minimal readstats
 # Apps whose manifest requires PSRAM: built from their own folder, where
 # .cargo/config.toml raises APP_MEM past 64 KB, into a target dir of their own.
 PSRAM_APPS = readstats

@@ -19,7 +19,7 @@ name = "dice-logic"
 version = "0.1.0"
 dependencies = [
  "dessen-host",
- "kit-host",
+ "xpui",
 ]
 
 [[package]]

@@ -7,6 +7,7 @@ resolver = "3"
 # against it, so it and the apps still on it stay outside the workspace until
 # each one is migrated (its migration moves it back into `members`).
 members = [
+    "dice",
     "hello",
     "home",
     "lightsout",
@@ -14,7 +15,6 @@ members = [
     "readstats",
 ]
 exclude = [
-    "dice",
     "kit",
     "nook",
     "sudoku",

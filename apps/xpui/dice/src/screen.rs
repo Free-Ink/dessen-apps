@@ -1,31 +1,48 @@
-//! The screen: the dice to pick from, then the roll and the ones before it.
+//! The app's one screen: a caption, the dice to pick from, and under them
+//! the roll.
 
-use xpui::{Button, CellGrid, Modifiers, NavigationScreen, Renderer, Screen, Text, View, vstack};
+use xpui::prelude::*;
+use xpui::{Edges, Font, Key, Renderer};
 
-use crate::art::paint_die;
-use crate::dice::{Dice, SIDES};
-use crate::readout::Readout;
+use crate::model::dice::{self, Dice};
+use crate::views::styles::{CAPTION_GAP, MARGIN, RESULT_GAP};
+use crate::views::{DiceGrid, RollPanel};
 
+/// The line at the top of the screen.
+const CAPTION: &str = "Dice: tap a die to roll";
 /// The die picked first: the d20.
 const FIRST: usize = 5;
 
+/// What the screen's taps and keys ask for.
 #[derive(Clone, Copy)]
 pub enum Msg {
-    /// A die was tapped: pick it and roll it.
+    /// A die was tapped: pick it, and roll it once it shows picked.
     Pick(usize),
-    /// A key moved to a die.
-    Select(usize),
+    /// Pick the die before the selected one.
+    Previous,
+    /// Pick the die after the selected one.
+    Next,
+    /// Roll the picked die.
     Roll,
 }
 
+/// The dice, how many go in a row, and a tapped die waiting to be rolled.
 pub struct DiceScreen {
     dice: Dice,
+    columns: usize,
+    /// A tapped die is picked first and rolled on the next frame, after the
+    /// paint that shows it picked.
+    roll_pending: bool,
 }
 
 impl DiceScreen {
+    /// The d20 picked, nothing rolled; the screen's width says how many
+    /// dice go in a row.
     pub fn new() -> Self {
         DiceScreen {
             dice: Dice::new(FIRST),
+            columns: dice::columns(Renderer::screen_size().width),
+            roll_pending: false,
         }
     }
 }
@@ -33,53 +50,39 @@ impl DiceScreen {
 impl Screen for DiceScreen {
     type Message = Msg;
 
-    fn title(&self) -> Option<&'static str> {
-        Some("Dice")
-    }
-
     fn body(&self) -> impl View<Msg> {
-        let columns = if Renderer::screen_size().width >= 700 {
-            7
-        } else {
-            4
-        };
-        let dice_count = SIDES.len() as i32;
-        let rows = (dice_count + columns - 1) / columns;
-        let selected = self.dice.selected;
-        let dice = CellGrid::new(columns as usize, rows as usize, move |index, cell| {
-            paint_die(index, cell, index == selected);
-        })
-        .on_cell_tap(Msg::Pick);
-        let mut body = vstack![12; dice];
-        if self.dice.rolled == 0 {
-            body = body.push(Text::new("No rolls yet. Tap a die to roll it."));
-        } else {
-            body = body
-                .push(Text::new(self.dice.verdict()).on_tap(Msg::Roll))
-                .push(Readout::new(self.dice.rolled).flexible())
-                .push(Text::new(self.dice.history()));
-        }
-        NavigationScreen::new(body)
+        let caption = Text::new(CAPTION)
+            .font(Font::ui_small())
+            .padding_edges(Edges::LEADING, MARGIN)
+            .padding_edges(Edges::BOTTOM, CAPTION_GAP);
+        let grid = DiceGrid::new(self.columns, self.dice.selected(), Msg::Pick)
+            .padding_edges(Edges::BOTTOM, RESULT_GAP);
+        let panel = RollPanel::new(self.dice.outcome(), Msg::Roll).flexible();
+        vstack![0; caption, grid, panel].padding_edges(Edges::TOP, MARGIN)
     }
 
-    fn on_key(&self, key: Button) -> Option<Msg> {
-        let (selected, count) = (self.dice.selected, SIDES.len());
+    fn on_key(&self, key: Key) -> Option<Msg> {
         match key {
-            Button::Confirm => Some(Msg::Roll),
-            Button::Up | Button::Left => Some(Msg::Select((selected + count - 1) % count)),
-            Button::Down | Button::Right => Some(Msg::Select((selected + 1) % count)),
+            Key::Confirm => Some(Msg::Roll),
+            Key::Up | Key::Left => Some(Msg::Previous),
+            Key::Down | Key::Right => Some(Msg::Next),
             _ => None,
         }
     }
 
+    fn tick(&self) -> Option<Msg> {
+        self.roll_pending.then_some(Msg::Roll)
+    }
+
     fn update(&mut self, message: Msg) {
+        self.roll_pending = false;
         match message {
-            Msg::Pick(index) if index < SIDES.len() => {
-                self.dice.selected = index;
-                self.dice.roll();
+            Msg::Pick(index) => {
+                self.dice.select(index);
+                self.roll_pending = true;
             }
-            Msg::Pick(_) => {}
-            Msg::Select(index) => self.dice.select(index),
+            Msg::Previous => self.dice.select_previous(),
+            Msg::Next => self.dice.select_next(),
             Msg::Roll => self.dice.roll(),
         }
     }

@@ -5,10 +5,8 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# dsn (the Dessen CLI) builds, reports on and runs the app from here:
-# `dsn run --app apps/xpui/dice`. Its menu entry is at the repository's root.
-[package.metadata.dessen]
-manifest = "../../dice_xpui.json"
+# dsn (the Dessen CLI) builds, tests, reports on and runs the app from this
+# folder: its menu entry (app.json), its icon and its tests are beside this file.
 
 [lints]
 workspace = true
@@ -19,8 +17,11 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+# Test builds only (`dsn test`): every XPUI component reports what it is
+# to the screen tests, `dsn test` (dsn_describe). Shipped builds leave it off.
+inspect = ["xpui/inspect", "xpui-dessen/inspect"]
+
 [dependencies]
 xpui.workspace = true
 xpui-dessen.workspace = true
-dessen.workspace = true
-kit.workspace = true
