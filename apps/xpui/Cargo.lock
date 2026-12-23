@@ -8,48 +8,9 @@ version = "0.2.0"
 source = "git+https://github.com/Free-Ink/dessen?branch=master#0d9a4f039feefec5801379d9d6dcf817953b9930"
 
 [[package]]
-name = "dice_xpui"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "kit",
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
-name = "hello_xpui"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "kit",
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
 name = "home_xpui"
 version = "0.1.0"
 dependencies = [
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
-name = "kit"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
-name = "lightsout_xpui"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "kit",
  "xpui",
  "xpui-dessen",
 ]
@@ -63,30 +24,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "nook_xpui"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "kit",
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
 name = "readstats_xpui"
 version = "0.1.0"
 dependencies = [
  "dessen",
- "xpui",
- "xpui-dessen",
-]
-
-[[package]]
-name = "sudoku_xpui"
-version = "0.1.0"
-dependencies = [
- "dessen",
- "kit",
  "xpui",
  "xpui-dessen",
 ]

@@ -105,3 +105,16 @@ pub fn weeks_that_fit(width: i32, cell: i32, spacing: i32) -> usize {
     let pitch = (cell + spacing).max(1);
     ((width + spacing) / pitch).clamp(1, WEEKS as i32) as usize
 }
+
+/// The room the weeks are counted in on each side, inside the card's
+/// outline: the original app's card padding, so that every screen shows
+/// as many weeks as the original's ("Last 29 weeks" at 552x768).
+const CARD_INSET: i32 = 12;
+
+/// How many weeks the heatmap shows in a card `card_width` pixels wide,
+/// for the small font's line height: the legend's squares, counted inside
+/// [`CARD_INSET`] on each side, as the original counts them.
+pub fn weeks_in_card(card_width: i32, small_line: i32) -> usize {
+    let (cell, spacing) = heat_cell(small_line);
+    weeks_that_fit(card_width - 2 * CARD_INSET, cell, spacing)
+}

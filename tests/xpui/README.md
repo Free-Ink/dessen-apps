@@ -6,8 +6,13 @@ whatever draws them. Two layers, both part of `make test`:
 
 | Layer | What it holds still | Where |
 | --- | --- | --- |
-| **Screen tests** | Every screen's picture and where each text and button is, at 480×800; the screen standards and the rules every screen keeps, at three sizes | `*.scenarios`, `golden/`, [`dsn test`](https://github.com/Free-Ink/dessen-cli) |
-| **Unit tests** | The logic under the screens: the reading log, the clock, puzzles, dice, menus, the recents shelf | `unit/` |
+| **Screen tests** | Every screen's picture and where each text and button is, at the golden sizes; the screen standards and the rules every screen keeps, at every size | each app's `tests/<app>_xpui.scenarios`, `tests/golden/`, `tests/fixtures/`, [`dsn test`](https://github.com/Free-Ink/dessen-cli) |
+| **Unit tests** | The logic under the screens: the reading log, the clock, puzzles, dice, menus, the recents shelf | each app's `tests/unit/`, run by the host workspace here, `unit/` |
+
+Each app keeps its tests in its own folder, `apps/xpui/<app>/tests/`, as
+`dsn new` lays an app out, so `dsn test` and `dsn check` work there and an app
+can leave this repository with them. This folder holds this guide and the
+host workspace that runs every app's unit tests.
 
 ## Testing a new XPUI app (checklist)
 
@@ -18,8 +23,8 @@ that draws nothing. An app is not done until all of this is in and
 1. **Build it into the suite.** Add the app to `APPS` in the `Makefile`
    and to the workspace in `apps/xpui/Cargo.toml`, so `make` builds
    `build/<app>_xpui.bin`.
-2. **Write `tests/xpui/<app>.scenarios`.** Copy `nook.scenarios`, the
-   reference, and set `app = <app>_xpui` (plus `manifest =` if the app has
+2. **Write `apps/xpui/<app>/tests/<app>_xpui.scenarios`.** Copy nook's, the
+   reference, and set `app = <app>_xpui` (plus `manifest = app.json` if the app has
    `requires`, and `board = touch` if it is touch-only).
 3. **Add a walk for every screen and state** a user can reach:
    - the first screen, on each board that draws it differently
@@ -39,14 +44,15 @@ that draws nothing. An app is not done until all of this is in and
    standard the app passes on its `standards =` line. A new app should meet
    all three (`bar taps actions`); if it cannot yet, say why in a comment.
 5. **Make the goldens.** Run `make screens`. The first run writes
-   `tests/xpui/golden/<app>/` (a `.png` and an `.elements` per screen, and
+   the app's `tests/golden/<app>_xpui/` (a `.png` and an `.elements` per screen, and
    `walks.txt`) and fails on purpose. **Open every new PNG** and check it is
    the screen the walks ending there are named for. Run again: it must pass.
    Commit the whole folder with the app.
 6. **Unit-test the logic.** If the app has files that draw nothing (rules,
-   parsing, scoring, a generator), add a crate in `tests/xpui/unit/` that
-   includes them with `#[path]` (copy `unit/lightsout/`), add it to
-   `unit/Cargo.toml`'s members, and test the rules. Run `make unit`.
+   parsing, scoring, a generator), add a crate in `apps/xpui/<app>/tests/unit/`
+   that includes them with `#[path]` (copy lightsout's, with its
+   `.cargo/config.toml` and its `workspace =` line; `unit/Cargo.toml` finds
+   it), and test the rules. Run `make unit`.
 7. **Run `make test`.** Everything passes before the app is done.
 
 ## Changing or migrating an app's screens
@@ -117,11 +123,13 @@ The scenario format, the goldens, the checks (`check "Hyperion" below
 "Dune"`), coverage and the standards are documented there, in
 [`docs/scenarios.md`](https://github.com/Free-Ink/dessen-cli/blob/main/docs/scenarios.md). In short:
 
-- **Goldens are at 480×800 only.** The screen a walk ends on is compared with
-  `golden/<app>/<screen>.png` (ink within 1 px) and `<screen>.elements` (each
-  text and button within 1 px); `walks.txt` records how each walk ends. A diff
-  image goes to `build/screen-diffs/<app>/`. The other sizes' pictures go to
-  `build/screens/<app>/`, for a look.
+- **Goldens are at the sizes the app's `dsn.toml` names** (`[test] goldens`:
+  480×800, the EEGO A4's 552×768 and the Xteink X3's 528×792). The screen a
+  walk ends on is compared with `tests/golden/<app>/<screen>.png` (ink within
+  1 px) and `<screen>.elements` (each text and button within 1 px), named
+  `<screen>@<size>` past 480×800; `walks.txt` records how each walk ends. A
+  diff image goes to the app's `build/screen-diffs/<app>/`. The other sizes'
+  pictures go to its `build/screens/<app>/`, for a look.
 - **Every frame, at every size**, draws nothing off the screen, gives every
   text a box at least a line tall, and keeps texts apart.
 - **An app's `standards =` line** (`bar taps actions`) and its checks hold on
@@ -136,9 +144,9 @@ The scenario format, the goldens, the checks (`check "Hyperion" below
 | `make standards` | What each app still breaks of the screen standards |
 | `make coverage` | Per screen, what the app reports (`dsn_describe`) that no check names |
 
-Each runs `dsn test --app .` on every scenario file with its
+Each runs `dsn test` in every app's folder on its scenario file with the
 app's **test build**, `build/inspect/<app>_xpui.bin`: the same app built with
-`kit/inspect` (and the app's own `inspect` feature, as nook has), so every
+its own `inspect` feature, so every
 xpui component and what the app draws itself reports what it is. It draws the
 same pictures as the shipped `build/<app>_xpui.bin`, which carries none of it
 (`make sizes`; `INSPECT=1 tools/sizes.sh` shows the test builds). A test
@@ -151,8 +159,7 @@ the dessen checkout beside it (`../dessen`). `DESSEN_CLI=<path>` and
 One walk, with its draw calls:
 
 ```sh
-../dessen-cli/target/release/dsn test --app . --show \
-    --walk nook_xpui/help build/inspect/nook_xpui.bin tests/xpui/nook.scenarios
+cd apps/xpui/nook && dsn test --show --walk help
 ```
 
 ### When a screen fails
@@ -173,7 +180,10 @@ then run again. One that ends on a screen already recorded is added to
 ## Unit tests
 
 `unit/` is a host-only Cargo workspace (outside `apps/xpui`, so the riscv
-default target does not apply). Each crate compiles an app's own source files
+default target does not apply), whose members are `dessen-host` and every
+app's `tests/unit/` crate (each names this workspace with `workspace =`, and
+builds for the host when run from its folder: its `.cargo/config.toml`). Each
+crate compiles its app's own source files
 with `#[path]`, so nothing is copied and the apps are not changed. They build
 against `dessen-host`, a stand-in for the dessen SDK. Its constants are the
 real SDK's, and its calls answer from a `World` each test scripts: files, the
@@ -182,6 +192,7 @@ of what the app asked to open.
 
 ```sh
 make unit                 # or: cd tests/xpui/unit && cargo test
+cd apps/xpui/<app>/tests/unit && cargo test   # one app's
 ```
 
 Only files that draw nothing are here; the screens cover the rest. To test

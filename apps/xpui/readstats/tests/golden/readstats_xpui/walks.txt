@@ -11,6 +11,8 @@ tap-empty-turns tap-empty-turns waiting
 open-book page1 [launch reader /books/dune.epub]
 open-settings open-settings [launch home 5]
 open-home page2-focus [launch home 1]
+covers covers waiting
+covers-back covers waiting
 one-book one-book waiting
 empty empty waiting
 no-storage no-storage waiting

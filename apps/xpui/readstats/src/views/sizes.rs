@@ -2,9 +2,9 @@
 //! the screen's size when the app starts: whether rows go four (tiles) or
 //! six (icons) across, and how many weeks the heatmap shows.
 
-use xpui::{Font, NavigationScreen, Theme, ThemeMetric};
+use xpui::{Font, NavigationScreen};
 
-use crate::model::heatmap::{heat_cell, weeks_that_fit};
+use crate::model::heatmap::weeks_in_card;
 
 /// The margin on each side of the cards, inside the content's own.
 pub const GUTTER: i32 = 12;
@@ -32,13 +32,9 @@ impl Sizes {
     pub fn measure<M: 'static>() -> Sizes {
         let content = NavigationScreen::<M>::content_size();
         let width = content.width - 2 * GUTTER;
-        // Inside a `GroupBox`: its padding is twice the theme's small
-        // spacing on each side.
-        let box_inside = width - 4 * Theme::metric(ThemeMetric::SpacingSmall);
-        let (cell, spacing) = heat_cell(Font::ui_small().line_height());
         Sizes {
             wide: width >= WIDE,
-            weeks: weeks_that_fit(box_inside, cell, spacing),
+            weeks: weeks_in_card(width, Font::ui_small().line_height()),
         }
     }
 }

@@ -8,17 +8,17 @@
 
 extern crate alloc;
 
-#[path = "../../../../../apps/xpui/readstats/src/support/bytes.rs"]
+#[path = "../../../src/support/bytes.rs"]
 mod bytes;
-#[path = "../../../../../apps/xpui/readstats/src/data/clock.rs"]
+#[path = "../../../src/data/clock.rs"]
 mod clock;
-#[path = "../../../../../apps/xpui/readstats/src/support/format.rs"]
+#[path = "../../../src/support/format.rs"]
 mod format;
-#[path = "../../../../../apps/xpui/readstats/src/support/json.rs"]
+#[path = "../../../src/support/json.rs"]
 mod json;
-#[path = "../../../../../apps/xpui/readstats/src/data/log.rs"]
+#[path = "../../../src/data/log.rs"]
 mod log;
-#[path = "../../../../../apps/xpui/readstats/src/model/mod.rs"]
+#[path = "../../../src/model/mod.rs"]
 mod model;
 
 /// The app's `data` and `support` paths, as the files name them.

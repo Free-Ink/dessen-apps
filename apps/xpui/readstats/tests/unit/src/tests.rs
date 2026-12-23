@@ -483,6 +483,19 @@ fn the_heatmap_shows_the_weeks_that_fit_and_no_more_than_kept() {
 }
 
 #[test]
+fn the_heatmap_shows_as_many_weeks_as_the_original() {
+    // A card is the screen's width less 28 each side, as in the original
+    // (apps/readstats.rs), which counts the weeks inside its 12 px padding.
+    let card = |screen_wide: i32| screen_wide - 2 * 28;
+    assert_eq!(heatmap::weeks_in_card(card(480), 18), 25, "480x800");
+    assert_eq!(heatmap::weeks_in_card(card(552), 18), 29, "552x768");
+    assert_eq!(heatmap::weeks_in_card(card(800), 18), 45, "800x480");
+    assert_eq!(heatmap::weeks_in_card(card(1072), 18), 53, "1072x1448");
+    assert_eq!(heatmap::weeks_in_card(card(1448), 18), 53, "1448x1072");
+    assert_eq!(heatmap::weeks_in_card(0, 18), 1, "one at least");
+}
+
+#[test]
 fn the_heatmap_squares_give_way_down_to_six_pixels() {
     let rows = heatmap::heat_rows;
     assert_eq!(
