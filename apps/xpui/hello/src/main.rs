@@ -1,36 +1,28 @@
-//! Hello, as an XPUI screen: a title, two lines, and Back to leave.
+//! Hello, the smallest dessen app: two lines of text, and any button ends
+//! it. The Rust version of dessen's C app `apps/hello.c`, on XPUI. See
+//! README.md.
+//!
+//! The modules:
+//! - `screen`: the one screen, its words and what any input does;
+//! - `views`: the screen's parts, which only draw what they are given.
 
 #![no_std]
 #![no_main]
 #![forbid(unsafe_code)]
 
-use xpui::{App, NavigationScreen, Screen, Text, View, vstack};
+mod screen;
+mod views;
 
-// Measured on the VM: heap 304 B at most, stack 1208 B at most (see
-// docs/xpui-apps.md); these leave room to spare.
-dessen::heap!(1024);
-dessen::stack!(2304);
+use xpui::App;
 
-struct Hello;
-
-impl Screen for Hello {
-    type Message = ();
-
-    fn title(&self) -> Option<&'static str> {
-        Some("Hello")
-    }
-
-    fn body(&self) -> impl View<()> {
-        NavigationScreen::new(
-            vstack![16; Text::new("Hello from xpui"), Text::new("Press Back to leave")],
-        )
-    }
-
-    fn update(&mut self, _message: ()) {}
-}
+// Measured on the VM (every key, taps and swipes, on each board, screens
+// from 480x800 to 1448x1072): heap 352 B and stack 968 B at most. Each gets
+// at most 50 % more, rounded up to 256 bytes, as docs/xpui-apps.md says.
+xpui_dessen::heap!(512);
+xpui_dessen::stack!(1280);
 
 fn app() -> App {
-    App::new(Hello)
+    App::new(screen::Hello)
 }
 
 xpui_dessen::main!(app);

@@ -23,7 +23,7 @@ DSN ?= $(DESSEN_CLI)/target/release/dsn
 # The apps migrated to XPUI 0.2, the ones built and tested (kit, and the apps
 # still on it, wait outside the workspace: apps/xpui/Cargo.toml). Each
 # migration adds its app here and to the workspace's members.
-APPS = home minimal readstats
+APPS = hello home minimal readstats
 # Apps whose manifest requires PSRAM: built from their own folder, where
 # .cargo/config.toml raises APP_MEM past 64 KB, into a target dir of their own.
 PSRAM_APPS = readstats
@@ -94,7 +94,7 @@ check: $(APPS:%=check-%)
 	@echo "checks: PASS"
 
 check-hello: build/hello_xpui.bin runner
-	printf b | $(RUNNER) build/hello_xpui.bin | grep -q 'Hello from xpui'
+	printf b | $(RUNNER) build/hello_xpui.bin | grep -q 'Hello from dessen'
 
 check-lightsout: build/lightsout_xpui.bin runner
 	printf ncb | $(RUNNER) build/lightsout_xpui.bin | grep -q 'Moves 1'

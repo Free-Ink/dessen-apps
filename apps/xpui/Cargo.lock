@@ -8,6 +8,14 @@ version = "0.2.0"
 source = "git+https://github.com/Free-Ink/dessen?branch=master#0d9a4f039feefec5801379d9d6dcf817953b9930"
 
 [[package]]
+name = "hello_xpui"
+version = "0.1.0"
+dependencies = [
+ "xpui",
+ "xpui-dessen",
+]
+
+[[package]]
 name = "home_xpui"
 version = "0.1.0"
 dependencies = [
