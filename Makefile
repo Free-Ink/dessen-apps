@@ -1,4 +1,5 @@
-# dessen apps on XPUI (apps/xpui), with their screen and unit tests (tests/xpui).
+# dessen apps on XPUI (apps/xpui), each in its own folder with its manifest, its
+# settings and its screen and unit tests (apps/xpui/<app>/tests).
 #
 #   make test     build every app, run its checks, every walk and the unit tests
 #
@@ -19,7 +20,16 @@ RUNNER ?= $(DESSEN)/build/dessen
 DESSEN_CLI ?= $(firstword $(wildcard ../dessen-cli ../dessen-tooling) ../dessen-cli)
 DSN ?= $(DESSEN_CLI)/target/release/dsn
 
-APPS = hello dice lightsout sudoku nook minimal home readstats
+# The apps migrated to XPUI 0.2, the ones built and tested (kit, and the apps
+# still on it, wait outside the workspace: apps/xpui/Cargo.toml). Each
+# migration adds its app here and to the workspace's members.
+APPS = home minimal readstats
+# Apps whose manifest requires PSRAM: built from their own folder, where
+# .cargo/config.toml raises APP_MEM past 64 KB, into a target dir of their own.
+PSRAM_APPS = readstats
+comma := ,
+empty :=
+space := $(empty) $(empty)
 # LOCKED=--locked (CI) builds exactly the commits in the committed lockfiles,
 # the ones the goldens were drawn with, and fails if a Cargo.toml changed
 # without its lockfile.
@@ -33,26 +43,30 @@ export LLVM_BIN RUNNER
 
 all: $(APPS:%=build/%_xpui.bin)
 
-# The apps: one cargo build for the workspace, then each image cut out of its
-# ELF. A release build must fit 64 KB: the link fails past it.
+# The apps: one cargo build for the apps that fit 64 KB (the link fails past
+# it), one per PSRAM app from its own folder, then each image cut out of its
+# ELF.
 OUT = build/xpui/$(TARGET)/release
+PSRAM_OUT = build/xpui-psram/$(TARGET)/release
 cargo-build:
-	cd apps/xpui && $(CARGO) build $(LOCKED) --release --target-dir ../../build/xpui
+	cd apps/xpui && $(CARGO) build $(LOCKED) --release $(patsubst %,-p %_xpui,$(filter-out $(PSRAM_APPS),$(APPS))) --target-dir ../../build/xpui
+	@for a in $(filter $(PSRAM_APPS),$(APPS)); do \
+	  (cd apps/xpui/$$a && $(CARGO) build $(LOCKED) --release --target-dir ../../../build/xpui-psram) || exit 1; done
 	@if [ -f .cargo/local.toml ]; then echo "note: .cargo/local.toml is in place, so the lockfiles now name local paths: do not commit them (.cargo/local.toml.example says how to undo it)"; fi
 
 $(APPS:%=build/%_xpui.bin): build/%_xpui.bin: cargo-build
-	$(OBJCOPY) -O binary $(OUT)/$*_xpui $@
+	$(OBJCOPY) -O binary $(if $(filter $*,$(PSRAM_APPS)),$(PSRAM_OUT),$(OUT))/$*_xpui $@
 
 # The test builds of the same apps (build/inspect/): every XPUI component and
-# what an app draws itself reports what it is (`kit/inspect`, and an app's own
-# `inspect`, as nook's), dsn_describe, so the scenarios' checks can name it.
+# what an app draws itself reports what it is (each app's own `inspect`
+# feature), dsn_describe, so the scenarios' checks can name it.
 # They draw the same pictures; shipped images carry none of it. A test build
 # may pass 64 KB: it runs on the desktop, which gives an app 1 MB, and never on
 # a device. A second APP_MEM after the one in .cargo/config.toml wins.
 INSPECT_OUT = build/xpui-inspect/$(TARGET)/release
 INSPECT_MEM = --config 'target.$(TARGET).rustflags=["-C","link-arg=--defsym=APP_MEM=131072"]'
 cargo-inspect:
-	cd apps/xpui && $(CARGO) build $(LOCKED) --release --features kit/inspect,nook_xpui/inspect $(INSPECT_MEM) --target-dir ../../build/xpui-inspect
+	cd apps/xpui && $(CARGO) build $(LOCKED) --release $(APPS:%=-p %_xpui) --features $(subst $(space),$(comma),$(APPS:%=%_xpui/inspect)) $(INSPECT_MEM) --target-dir ../../build/xpui-inspect
 
 INSPECT_BINS = $(APPS:%=build/inspect/%_xpui.bin)
 $(INSPECT_BINS): build/inspect/%_xpui.bin: cargo-inspect
@@ -74,29 +88,47 @@ dsn:
 	  test -f $(DESSEN_CLI)/Cargo.toml || { echo "dsn: no Dessen CLI checkout at $(DESSEN_CLI) (pass DESSEN_CLI=<path> or DSN=<binary>)"; exit 1; }; \
 	  DESSEN_DIR=$(abspath $(DESSEN)) $(CARGO) build --release $(LOCKED) --manifest-path $(DESSEN_CLI)/Cargo.toml; fi
 
-# Every app on the runner with scripted keys and taps, and nook's board rules.
-check: $(APPS:%=build/%_xpui.bin) runner
+# Every app on the runner with scripted keys and taps, and nook's board rules:
+# check-<app> for each app in APPS.
+check: $(APPS:%=check-%)
+	@echo "checks: PASS"
+
+check-hello: build/hello_xpui.bin runner
 	printf b | $(RUNNER) build/hello_xpui.bin | grep -q 'Hello from xpui'
+
+check-lightsout: build/lightsout_xpui.bin runner
 	printf ncb | $(RUNNER) build/lightsout_xpui.bin | grep -q 'Moves 1'
+
+check-dice: build/dice_xpui.bin runner
 	printf cb | $(RUNNER) build/dice_xpui.bin | grep -q 'Last:  d20='
+
+check-sudoku: build/sudoku_xpui.bin runner
 	printf ncb | $(RUNNER) build/sudoku_xpui.bin | grep -q 'cells left'
+
+check-nook: build/nook_xpui.bin runner
 	@mkdir -p build
 	rustc --edition 2024 --test apps/xpui/nook/src/board.rs -o build/nook_board_test && build/nook_board_test -q
-	printf 't240,400;' | DESSEN_BOARD=touch DESSEN_MANIFEST=apps/nook_xpui.json $(RUNNER) build/nook_xpui.bin | grep -q '[01] of 7 plants'
+	printf 't240,400;' | DESSEN_BOARD=touch DESSEN_MANIFEST=apps/xpui/nook/app.json $(RUNNER) build/nook_xpui.bin | grep -q '[01] of 7 plants'
 	@# ? opens the help page; its back arrow returns to the game.
 	printf 't448,32;t30,32;' | DESSEN_BOARD=touch DESSEN_SCREEN=480x800 $(RUNNER) build/nook_xpui.bin | awk '/How to Play/{h=1} h&&/ plants$$/{ok=1} END{exit !ok}'
+
+check-minimal: build/minimal_xpui.bin runner
 	printf c | $(RUNNER) build/minimal_xpui.bin | grep -q 'launch reader /books/dune.epub'
 	printf nnnc | $(RUNNER) build/minimal_xpui.bin | grep -q 'launch app /plugins/dice/app.bin'
 	printf b | $(RUNNER) build/minimal_xpui.bin | grep -q 'Library'
+
+check-home: build/home_xpui.bin runner
 	printf c | $(RUNNER) build/home_xpui.bin | grep -q 'launch reader /books/dune.epub'
 	printf nc | $(RUNNER) build/home_xpui.bin | grep -q 'launch reader /books/hyperion.epub'
 	printf nnc | $(RUNNER) build/home_xpui.bin | grep -q 'launch reader /books/neuromancer.epub'
 	$(RUNNER) build/home_xpui.bin </dev/null | grep -q '37%'
+
+check-readstats: build/readstats_xpui.bin runner
 	@# readstats: the cards from a generated session log (tools/readstats_fixture.py),
 	@# the empty state, an import from CrossPoint Sync, and launching from the
 	@# book card and an app icon.
 	@fs=$$(mktemp -d); python3 tools/readstats_fixture.py $$fs; \
-	  out=$$(printf nnnnnnnnnnbb | DESSEN_FS_ROOT=$$fs $(RUNNER) build/readstats_xpui.bin); rc=$$?; rm -rf $$fs; \
+	  out=$$(printf nnbb | DESSEN_FS_ROOT=$$fs $(RUNNER) build/readstats_xpui.bin); rc=$$?; rm -rf $$fs; \
 	  test $$rc -eq 0 || { echo "readstats: exit $$rc"; exit 1; }; \
 	  for want in ' 30m$$' ' 45m$$' ' 2 days$$' ' 5h 45m$$' ' 32$$' ' 5h 30m$$' ' Dune$$' ' The "Left" Hand$$' ' 1\.6$$' ' Continue reading$$' ' Settings$$'; do \
 	    echo "$$out" | grep -q -- "$$want" || { echo "readstats: missing '$$want'"; echo "$$out"; exit 1; }; done; \
@@ -107,43 +139,47 @@ check: $(APPS:%=build/%_xpui.bin) runner
 	  mkdir -p $$fs/.crosspoint $$api; \
 	  printf '{"username":"reader","password_obf":"","serverUrl":"https://sync.test/"}' > $$fs/.crosspoint/koreader.json; \
 	  tz=$$(python3 -c 'import time; print(-time.localtime().tm_gmtoff // 60)'); \
-	  printf '{"path":"/api/v1/stats/sessions/export?export_token=t","sessions":32}' > "$$api/export-link?tz=$$tz"; \
-	  python3 tools/readstats_fixture.py $$net; mv $$net/.crosspoint/reading_sessions.jsonl "$$api/export?export_token=t"; \
+	  printf '{"path":"/api/v1/stats/sessions/export?export_token=t","sessions":32}' > "$$api/export-link%3Ftz=$$tz"; \
+	  python3 tools/readstats_fixture.py $$net; mv $$net/.crosspoint/reading_sessions.jsonl "$$api/export%3Fexport_token=t"; \
 	  out=$$(printf 'csecret\nb' | DESSEN_FS_ROOT=$$fs DESSEN_NET_ROOT=$$net $(RUNNER) build/readstats_xpui.bin); \
 	  test -s $$fs/.crosspoint/reading_sessions.jsonl; rc=$$?; rm -rf $$fs $$net; \
 	  echo "$$out" | grep -q 'Import from CrossPoint Sync' && echo "$$out" | grep -q -- ' 5h 45m$$' && test $$rc -eq 0 \
 	    || { echo "readstats: import failed"; echo "$$out"; exit 1; }
 	printf c | $(RUNNER) build/readstats_xpui.bin | grep -q 'launch reader /books/dune.epub'
 	printf nnc | $(RUNNER) build/readstats_xpui.bin | grep -q 'launch home 0'
-	@echo "checks: PASS"
 
-# The screen tests (tests/xpui/README.md): every walk in tests/xpui/*.scenarios
-# at three screen sizes, drawn by dsn's dessen runtime with FreeInk's fonts and checked against
-# the screen standards the app declares; at 480x800 also compared with its
-# committed picture and element positions (1 px of tolerance), the other sizes'
-# pictures left in build/screens/ for a look. After a deliberate change, look
-# at build/screen-diffs/, then `make bless APP=<app>`. `make standards` lists
-# what each app still breaks of the screen standards.
+# The screen tests (tests/xpui/README.md): each app's walks,
+# apps/xpui/<app>/tests/<app>_xpui.scenarios, run from the app's folder, whose
+# dsn.toml names the golden sizes, on its test build here (build/inspect/), by
+# dsn's dessen runtime with FreeInk's fonts and checked against the screen
+# standards the app declares; at each golden size also compared with its
+# committed picture and element positions in tests/golden/ (1 px of
+# tolerance), the other sizes' pictures left in the app's build/screens/ for a
+# look. After a deliberate change, look at the app's build/screen-diffs/, then
+# `make bless APP=<app>`. `make standards` lists what each app still breaks of
+# the screen standards.
 # APP=nook runs (or blesses) one app's walks only; SIZES=480x800 one size.
-SCENARIOS = $(wildcard tests/xpui/*.scenarios)
-# Each scenario file run against its app's test build: tests/xpui/nook.scenarios
-# with build/inspect/nook_xpui.bin.
-RUNS = $(foreach f,$(SCENARIOS),build/inspect/$(basename $(notdir $(f)))_xpui.bin $(f))
-ONLY = $(if $(APP),--walk $(APP)_xpui)
-ONLY += $(if $(SIZES),--sizes $(SIZES))
-SCREEN_TEST = $(DSN) test --app .
+SCREEN_APPS = $(or $(APP),$(APPS))
+# dsn by its absolute path, as the walks run from each app's folder (a bare
+# name is looked up on PATH).
+DSN_BIN = $(if $(findstring /,$(DSN)),$(abspath $(DSN)),$(DSN))
+# $(call SCREEN_TEST,<flags>): every app's walks, all run even after a failure.
+SCREEN_TEST = rc=0; for a in $(SCREEN_APPS); do echo "$$a:"; \
+	  (cd apps/xpui/$$a && $(DSN_BIN) test $(1) $(if $(SIZES),--sizes $(SIZES)) \
+	    $(CURDIR)/build/inspect/$${a}_xpui.bin tests/$${a}_xpui.scenarios) || rc=1; done; exit $$rc
 screens: $(INSPECT_BINS) dsn
-	@$(SCREEN_TEST) $(ONLY) $(RUNS)
+	@$(call SCREEN_TEST)
 bless: $(INSPECT_BINS) dsn
-	@$(SCREEN_TEST) --update $(ONLY) $(RUNS)
+	@$(call SCREEN_TEST,--update)
 standards: $(INSPECT_BINS) dsn
-	@$(SCREEN_TEST) --standards $(RUNS)
+	@$(call SCREEN_TEST,--standards)
 # What the scenarios' checks name of what each screen reports (dsn_describe),
 # per screen and per app (tests/xpui/README.md, "Checks").
 coverage: $(INSPECT_BINS) dsn
-	@$(SCREEN_TEST) --coverage $(ONLY) $(RUNS)
+	@$(call SCREEN_TEST,--coverage)
 
-# The apps' pure logic, unit-tested on the host (tests/xpui/unit).
+# The apps' pure logic, unit-tested on the host: the workspace in tests/xpui/unit
+# runs each app's own crate, apps/xpui/<app>/tests/unit.
 unit:
 	cd tests/xpui/unit && $(CARGO) test $(LOCKED) --target-dir ../../../build/xpui-unit
 
@@ -166,16 +202,17 @@ test: check screens unit
 # What each app costs in code, data and memory (flags any over 64 KB), and the
 # heap and stack peaks its heap!/stack! are sized from.
 sizes: $(APPS:%=build/%_xpui.bin)
-	@tools/sizes.sh
+	@tools/sizes.sh $(APPS)
 peaks: $(APPS:%=build/%_xpui.bin) runner
-	@tools/peaks.sh
+	@APPS="$(APPS)" tools/peaks.sh
 
 # Plugin folders ready to copy into /plugins on the SD card.
 sd: $(APPS:%=build/%_xpui.bin)
-	@for a in $(APPS:%=%_xpui); do mkdir -p build/sd/plugins/$$a && cp build/$$a.bin build/sd/plugins/$$a/app.bin \
-	  && cp apps/$$a.json build/sd/plugins/$$a/manifest.json; done; ls build/sd/plugins
+	@for a in $(APPS); do p=build/sd/plugins/$${a}_xpui; mkdir -p $$p && cp build/$${a}_xpui.bin $$p/app.bin \
+	  && cp apps/xpui/$$a/app.json $$p/manifest.json \
+	  && { [ ! -f apps/xpui/$$a/$${a}_xpui.png ] || cp apps/xpui/$$a/$${a}_xpui.png $$p/; }; done; ls build/sd/plugins
 
 clean:
 	rm -rf build
 
-.PHONY: all cargo-build cargo-inspect runner dsn check screens bless standards coverage unit fmt lint test sizes peaks sd clean
+.PHONY: all cargo-build cargo-inspect runner dsn check $(APPS:%=check-%) screens bless standards coverage unit fmt lint test sizes peaks sd clean

@@ -11,8 +11,11 @@ CLI** (the dessen-cli repository). Both are checked out beside this one.
 apps/xpui/               the Cargo workspace: one crate per app, and kit (shared)
   .cargo/config.toml     how an image links: RV32IM, dessen.ld, 64 KB
   rust-toolchain.toml    the pin: 1.100.1, riscv32im, llvm-tools
-apps/<app>_xpui.json     each app's manifest: title, description, requires
-tests/xpui/              <app>.scenarios, golden/<app>/, unit/ (host tests), README.md
+  <app>/                 one app, all of it, as `dsn new` lays one out:
+    app.json             its manifest (title, description, requires), its icon beside it
+    dsn.toml             its dsn settings: the golden sizes
+    tests/               <app>_xpui.scenarios, golden/<app>_xpui/, fixtures/, unit/
+tests/xpui/              unit/ (the host workspace that runs each app's unit crate), README.md
 tools/                   sizes.sh, peaks.sh, readstats_fixture.py, readstats_glyphs.py
 docs/xpui-apps.md        writing an XPUI app: entry point, memory, image size
 .cargo/local.toml.example  build against local checkouts of Dessen and XPUI
@@ -82,10 +85,11 @@ the scenario format, goldens and checks: the Dessen CLI's
 For a **new** app:
 
 1. Add it to `APPS` in the `Makefile` and to `apps/xpui/Cargo.toml` (its
-   own `Cargo.toml` has `[lints] workspace = true` and
-   `[package.metadata.dessen] manifest`, as the others'), and give it a
-   manifest, `apps/<app>_xpui.json` (`title`, `description`).
-2. Write `tests/xpui/<app>.scenarios`, copying `tests/xpui/nook.scenarios`.
+   own `Cargo.toml` has `[lints] workspace = true`, as the others'), and
+   give it a manifest, `apps/xpui/<app>/app.json` (`title`, `description`),
+   and a `dsn.toml` with the golden sizes (copy another app's).
+2. Write `apps/xpui/<app>/tests/<app>_xpui.scenarios`, copying nook's
+   (`apps/xpui/nook/tests/nook_xpui.scenarios`).
    One walk per reachable screen and state: the root screen (per board if it
    differs), every pushed screen (`pushed`) and both ways back (`@back`, `b`),
    every dialog and each answer, empty/error/old-firmware states, a step of
@@ -104,11 +108,11 @@ For a **new** app:
    app should pass `bar taps actions`).
 5. Run `make screens`. The first run writes the goldens (one PNG and
    `.elements` per screen, `walks.txt`) and **fails on purpose**. Open every
-   new PNG in `tests/xpui/golden/<app>/` and confirm it shows the screen the
+   new PNG in `apps/xpui/<app>/tests/golden/<app>_xpui/` and confirm it shows the screen the
    walks ending there name; run again, it must pass.
-6. If the app has files that draw nothing, add a crate in `tests/xpui/unit/`
-   (copy `unit/lightsout/`; it `#[path]`-includes the app's files) and add it
-   to the workspace members.
+6. If the app has files that draw nothing, add a crate in
+   `apps/xpui/<app>/tests/unit/` (copy lightsout's; it `#[path]`-includes the
+   app's files). The host workspace in `tests/xpui/unit` finds it.
 7. `make test`. Commit the scenarios, the goldens and the unit tests with the
    app.
 

@@ -48,7 +48,9 @@ dsn report --app apps/xpui/nook   # bytes on the card, memory, boards, largest c
 dsn run --app apps/xpui/nook --board x4pro   # on CrossPoint's firmware, in eink-qemu
 ```
 
-Each app's `Cargo.toml` names its manifest for it (`[package.metadata.dessen]`).
+Each app's folder holds all of it, as `dsn new` makes one: its manifest
+(`app.json`) and icon, its settings (`dsn.toml`) and its tests (`tests/`), so
+`dsn build`, `dsn test` and `dsn check` work in it.
 `dsn build` cuts the same image as `make`, byte for byte.
 
 ## Docs
