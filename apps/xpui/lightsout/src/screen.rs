@@ -1,115 +1,114 @@
-//! The screen: the board, the level and moves, and how input plays it.
+//! The app's one screen: the status line, the board under it, and the hint
+//! under the board. The keys move a cursor over the board and Confirm flips
+//! the square under it; a tap flips a square. Once the board is dark, a tap
+//! anywhere or Confirm goes on to the next level.
 
-use xpui::{
-    Button, CellGrid, Modifiers, NavigationScreen, Point, Rect, Renderer, Screen, Text, View,
-    vstack,
-};
+use xpui::prelude::*;
+use xpui::{Alignment2D, Edges, Key, Point, grid};
 
-use crate::board::{Board, SIDE, SQUARES};
+use crate::model::board::{SIDE, SQUARES};
+use crate::model::game::Game;
+use crate::views::styles::{SIDE_MARGIN, STATUS_TOP};
+use crate::views::{Hint, LightsBoard, StatusLine};
 
-/// Space between squares.
-const GAP: i32 = 8;
+/// The hint while the board has lights on.
+const PLAYING: &[&str] = &[
+    "Turn every square white. Tap one to flip it",
+    "and its neighbours. Back quits.",
+];
+/// The hint once every square is white.
+const SOLVED: &[&str] = &["Solved! Tap or Confirm for the next level."];
 
+/// What the screen's keys and taps ask for.
 #[derive(Clone, Copy)]
 pub enum Msg {
-    Press(usize),
+    /// A square was tapped: put the cursor on it, and flip it once the
+    /// cursor shows there.
+    Tapped(usize),
+    /// Put the cursor on this square.
     Cursor(usize),
+    /// Flip the square under the cursor.
+    Press,
+    /// Go on to the next level.
     NextLevel,
 }
 
+/// The game, and a tapped square waiting to be flipped.
 pub struct LightsOut {
-    board: Board,
-    cursor: usize,
-    moves: u32,
-    level: u32,
+    game: Game,
+    /// A tapped square is marked by the cursor first and flipped on the next
+    /// frame, after the paint that shows it marked.
+    press_pending: bool,
 }
 
 impl LightsOut {
+    /// Level 1, the cursor on the top-left square.
     pub fn new() -> Self {
         LightsOut {
-            board: Board::level(1),
-            cursor: 0,
-            moves: 0,
-            level: 1,
+            game: Game::new(),
+            press_pending: false,
         }
-    }
-
-    fn next_level(&mut self) {
-        self.level += 1;
-        self.board = Board::level(self.level);
-        self.moves = 0;
-    }
-}
-
-/// One square: black when lit, white when not, with a dot on the cursor.
-fn paint_square(cell: Rect, lit: bool, cursor: bool) {
-    let side = cell.size.width - GAP;
-    let (left, top) = (cell.origin.x + GAP / 2, cell.origin.y + GAP / 2);
-    Renderer::fill_rect(Rect::new(left, top, side, side), true);
-    if !lit {
-        Renderer::fill_rect(Rect::new(left + 3, top + 3, side - 6, side - 6), false);
-    }
-    if cursor {
-        let inset = side * 3 / 8;
-        let dot = Rect::new(
-            left + inset,
-            top + inset,
-            side - 2 * inset,
-            side - 2 * inset,
-        );
-        Renderer::fill_rect(dot, !lit);
     }
 }
 
 impl Screen for LightsOut {
     type Message = Msg;
 
-    fn title(&self) -> Option<&'static str> {
-        Some("Lights Out")
-    }
-
     fn body(&self) -> impl View<Msg> {
-        let lit: [bool; SQUARES] = core::array::from_fn(|index| self.board.is_lit(index));
-        let cursor = self.cursor;
-        let board = CellGrid::new(SIDE, SIDE, move |index, cell| {
-            paint_square(cell, lit[index], index == cursor);
-        })
-        .on_cell_tap(Msg::Press);
-        let status = if self.board.solved() {
-            "Solved! Tap or Confirm for the next level."
-        } else {
-            "Turn every square white."
-        };
-        NavigationScreen::new(vstack![12;
-            Text::new(kit::join!("Level ", self.level, "   Moves ", self.moves)),
-            board.flexible(),
-            Text::new(status),
-        ])
+        let game = &self.game;
+        let hint = if game.solved() { SOLVED } else { PLAYING };
+        // The board takes the room the lines leave, less a margin on each
+        // side; the column is as wide as the board and its margins, in the
+        // middle of the screen.
+        let board = LightsBoard::new(game.lights(), game.cursor(), Msg::Tapped)
+            .padding_edges(Edges::HORIZONTAL, SIDE_MARGIN)
+            .flexible();
+        let column = NATURAL
+            .max_width(INFINITY)
+            .max_height(INFINITY)
+            .alignment(Alignment2D::TOP);
+        vstack![0;
+            StatusLine::new(game.level(), game.moves()),
+            board,
+            Hint::new(hint),
+        ]
+        .frame(column)
+        .padding_edges(Edges::TOP, STATUS_TOP)
     }
 
-    fn on_key(&self, key: Button) -> Option<Msg> {
+    fn on_key(&self, key: Key) -> Option<Msg> {
+        let solved = self.game.solved();
         match key {
-            Button::Confirm if self.board.solved() => Some(Msg::NextLevel),
-            Button::Confirm => Some(Msg::Press(self.cursor)),
-            key => kit::step(self.cursor, SQUARES, SIDE, key).map(Msg::Cursor),
+            Key::Confirm if solved => Some(Msg::NextLevel),
+            Key::Confirm => Some(Msg::Press),
+            Key::Up | Key::Down | Key::Left | Key::Right if !solved => {
+                let cursor = grid::step(self.game.cursor(), SQUARES, SIDE, key);
+                Some(Msg::Cursor(cursor))
+            }
+            _ => None,
         }
     }
 
     fn on_background_tap(&self, _point: Point) -> Option<Msg> {
-        self.board.solved().then_some(Msg::NextLevel)
+        self.game.solved().then_some(Msg::NextLevel)
+    }
+
+    fn tick(&self) -> Option<Msg> {
+        self.press_pending.then_some(Msg::Press)
     }
 
     fn update(&mut self, message: Msg) {
+        self.press_pending = false;
         match message {
-            Msg::Cursor(index) => self.cursor = index,
-            // Once solved, any press or tap moves on.
-            _ if self.board.solved() => self.next_level(),
-            Msg::Press(index) => {
-                self.cursor = index;
-                self.board.press(index);
-                self.moves += 1;
+            // Once solved, a tap on the board goes on, as a tap anywhere does.
+            Msg::Tapped(_) if self.game.solved() => self.game.next_level(),
+            Msg::Tapped(square) => {
+                self.game.select(square);
+                self.press_pending = true;
             }
-            Msg::NextLevel => {}
+            Msg::Cursor(square) => self.game.select(square),
+            Msg::Press => self.game.press(),
+            Msg::NextLevel => self.game.next_level(),
         }
     }
 }

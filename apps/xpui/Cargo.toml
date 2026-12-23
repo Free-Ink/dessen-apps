@@ -9,13 +9,13 @@ resolver = "3"
 members = [
     "hello",
     "home",
+    "lightsout",
     "minimal",
     "readstats",
 ]
 exclude = [
     "dice",
     "kit",
-    "lightsout",
     "nook",
     "sudoku",
 ]

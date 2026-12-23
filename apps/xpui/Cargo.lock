@@ -24,6 +24,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lightsout_xpui"
+version = "0.1.0"
+dependencies = [
+ "xpui",
+ "xpui-dessen",
+]
+
+[[package]]
 name = "minimal_xpui"
 version = "0.1.0"
 dependencies = [

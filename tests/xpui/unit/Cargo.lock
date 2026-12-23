@@ -39,9 +39,6 @@ dependencies = [
 [[package]]
 name = "lightsout-logic"
 version = "0.1.0"
-dependencies = [
- "dessen-host",
-]
 
 [[package]]
 name = "minimal-logic"
