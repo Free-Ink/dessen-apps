@@ -13,11 +13,11 @@ members = [
     "lightsout",
     "minimal",
     "readstats",
+    "sudoku",
 ]
 exclude = [
     "kit",
     "nook",
-    "sudoku",
 ]
 
 [workspace.package]

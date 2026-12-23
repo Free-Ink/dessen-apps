@@ -11,7 +11,6 @@ resolver = "3"
 members = [
     "dessen-host",
     "kit-host",
-    "sudoku",
     # Each app's own unit tests, in its folder (apps/xpui/<app>/tests/unit).
     "../../../apps/xpui/*/tests/unit",
 ]

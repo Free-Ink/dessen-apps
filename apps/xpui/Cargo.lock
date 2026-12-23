@@ -57,9 +57,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sudoku_xpui"
+version = "0.1.0"
+dependencies = [
+ "xpui",
+ "xpui-dessen",
+]
+
+[[package]]
 name = "xpui"
 version = "0.2.0"
-source = "git+https://github.com/XPUI-Framework/xpui-framework?branch=main#c467baa2365257da085ca86cf70ed857abc9f8a8"
+source = "git+https://github.com/XPUI-Framework/xpui-framework?branch=main#cc3fbe87ea1cc275942d53aa1d4bc9af1b3c8d02"
 
 [[package]]
 name = "xpui-chrome"
