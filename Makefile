@@ -98,9 +98,13 @@ check-hello: build/hello_xpui.bin runner
 
 check-lightsout: build/lightsout_xpui.bin runner
 	printf ncb | $(RUNNER) build/lightsout_xpui.bin | grep -q 'Moves 1'
+	@# A tap is one refresh, after the one that shows the screen.
+	printf 't100,100;' | DESSEN_BOARD=touch DESSEN_SCREEN=480x800 $(RUNNER) build/lightsout_xpui.bin | awk '/^refresh/{n++} END{exit n != 2}'
 
 check-dice: build/dice_xpui.bin runner
 	printf cb | $(RUNNER) build/dice_xpui.bin | grep -q 'Last:  d20='
+	@# A tap is one refresh, after the one that shows the screen.
+	printf 't100,100;' | DESSEN_BOARD=touch DESSEN_SCREEN=480x800 $(RUNNER) build/dice_xpui.bin | awk '/^refresh/{n++} END{exit n != 2}'
 
 check-sudoku: build/sudoku_xpui.bin runner
 	printf ncb | $(RUNNER) build/sudoku_xpui.bin | grep -q 'cells left'

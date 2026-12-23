@@ -70,8 +70,9 @@ src/views/styles.rs       the C original's sizes, as plain numbers
   number, "Rolled d20: critical hit!" and "Last:  d20=17  d6=3" at once, so
   the views only show strings. The unit tests build `src/model/dice.rs` on the
   computer against a stand-in for the device.
-- **Tap selects, then acts.** A tapped die sets `roll_pending`; the next
-  frame's `tick` sends `Roll`, after the paint that shows the pick.
+- **A tap rolls at once.** The die is picked and rolled in one update, so a
+  tap costs one refresh of the panel: in a game, speed comes before showing
+  the selection first.
 - **Big digits for free.** The number is XPUI's `SegmentDigits`, sized for
   five digits across the screen, so a digit is never wider than a sixth of
   it, and `flexible`, so it takes the height the panel leaves. The whole panel

@@ -73,8 +73,9 @@ src/views/styles.rs        the C original's sizes, as plain numbers
 - **The cursor is game art.** The dot is a quarter of its square, in the
   square's other tone, painted with the square. It is the game's state, not
   XPUI's focus, so no selection style has to reach inside a square.
-- **Tap selects, then acts.** A tap sets `press_pending`; the next frame's
-  `tick` sends `Press`, after the paint that shows the cursor there.
+- **A tap flips at once.** The cursor moves to the square and it flips in one
+  update, so a tap costs one refresh of the panel: in a game, speed comes
+  before showing the selection first.
 
 ## Build, run, test
 

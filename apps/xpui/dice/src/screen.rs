@@ -16,7 +16,7 @@ const FIRST: usize = 5;
 /// What the screen's taps and keys ask for.
 #[derive(Clone, Copy)]
 pub enum Msg {
-    /// A die was tapped: pick it, and roll it once it shows picked.
+    /// A die was tapped: pick it and roll it, shown in one refresh.
     Pick(usize),
     /// Pick the die before the selected one.
     Previous,
@@ -26,13 +26,10 @@ pub enum Msg {
     Roll,
 }
 
-/// The dice, how many go in a row, and a tapped die waiting to be rolled.
+/// The dice, and how many go in a row.
 pub struct DiceScreen {
     dice: Dice,
     columns: usize,
-    /// A tapped die is picked first and rolled on the next frame, after the
-    /// paint that shows it picked.
-    roll_pending: bool,
 }
 
 impl DiceScreen {
@@ -42,7 +39,6 @@ impl DiceScreen {
         DiceScreen {
             dice: Dice::new(FIRST),
             columns: dice::columns(Renderer::screen_size().width),
-            roll_pending: false,
         }
     }
 }
@@ -70,16 +66,11 @@ impl Screen for DiceScreen {
         }
     }
 
-    fn tick(&self) -> Option<Msg> {
-        self.roll_pending.then_some(Msg::Roll)
-    }
-
     fn update(&mut self, message: Msg) {
-        self.roll_pending = false;
         match message {
             Msg::Pick(index) => {
                 self.dice.select(index);
-                self.roll_pending = true;
+                self.dice.roll();
             }
             Msg::Previous => self.dice.select_previous(),
             Msg::Next => self.dice.select_next(),

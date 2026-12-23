@@ -22,8 +22,8 @@ const SOLVED: &[&str] = &["Solved! Tap or Confirm for the next level."];
 /// What the screen's keys and taps ask for.
 #[derive(Clone, Copy)]
 pub enum Msg {
-    /// A square was tapped: put the cursor on it, and flip it once the
-    /// cursor shows there.
+    /// A square was tapped: put the cursor on it and flip it, shown in one
+    /// refresh.
     Tapped(usize),
     /// Put the cursor on this square.
     Cursor(usize),
@@ -33,21 +33,15 @@ pub enum Msg {
     NextLevel,
 }
 
-/// The game, and a tapped square waiting to be flipped.
+/// The game in play.
 pub struct LightsOut {
     game: Game,
-    /// A tapped square is marked by the cursor first and flipped on the next
-    /// frame, after the paint that shows it marked.
-    press_pending: bool,
 }
 
 impl LightsOut {
     /// Level 1, the cursor on the top-left square.
     pub fn new() -> Self {
-        LightsOut {
-            game: Game::new(),
-            press_pending: false,
-        }
+        LightsOut { game: Game::new() }
     }
 }
 
@@ -93,18 +87,13 @@ impl Screen for LightsOut {
         self.game.solved().then_some(Msg::NextLevel)
     }
 
-    fn tick(&self) -> Option<Msg> {
-        self.press_pending.then_some(Msg::Press)
-    }
-
     fn update(&mut self, message: Msg) {
-        self.press_pending = false;
         match message {
             // Once solved, a tap on the board goes on, as a tap anywhere does.
             Msg::Tapped(_) if self.game.solved() => self.game.next_level(),
             Msg::Tapped(square) => {
                 self.game.select(square);
-                self.press_pending = true;
+                self.game.press();
             }
             Msg::Cursor(square) => self.game.select(square),
             Msg::Press => self.game.press(),
