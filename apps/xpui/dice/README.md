@@ -2,7 +2,7 @@
 
 A roller of polyhedral dice for tabletop games, the d4 to the d100, each drawn
 in code from a table of points. Pick a die and roll it: the number comes up in
-big digits, over your last five rolls, in **1,740 bytes** of the app's own code.
+big digits, over your last five rolls, in **1,852 bytes** of the app's own code.
 
 <p>
   <img src="tests/golden/dice_xpui/roll-again.png" width="240" alt="Dice at 480x800: the d20 rolled twice, a 3 after a 1">
@@ -20,8 +20,8 @@ icon.
 
 | | |
 |---|---|
-| Memory asked for | 35,664 B of the 61,440 B every board gives: runs on the X3 and X4 |
-| Image | 31,756 B, of which Dice's own code is 1,740 B and XPUI's 22,956 B |
+| Memory asked for | 36,032 B of the 61,440 B every board gives: runs on the X3 and X4 |
+| Image | 32,124 B, of which Dice's own code is 1,852 B and XPUI's 23,184 B |
 | Heap | peaks at 1,384 B of 2,048 |
 | Stack | peaks at 1,168 B of 1,536 |
 | Source | 347 lines of Rust |
