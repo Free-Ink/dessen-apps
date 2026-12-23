@@ -21,7 +21,7 @@ mod views;
 
 use xpui::App;
 /// The device, for `board.rs` and `menu.rs`: XPUI's dessen backend here, a
-/// stand-in in the unit tests (tests/xpui/unit/minimal).
+/// stand-in in the unit tests (apps/xpui/minimal/tests/unit).
 use xpui_dessen::system as device;
 
 // Measured on the VM (keys and taps, screens from 480x800 to 1072x1448):

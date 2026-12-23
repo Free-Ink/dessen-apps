@@ -5,10 +5,10 @@
 /// The device the app's files call: dessen-host here.
 use dessen as device;
 
-#[path = "../../../../../apps/xpui/minimal/src/menu.rs"]
+#[path = "../../../src/menu.rs"]
 mod menu;
 
-#[path = "../../../../../apps/xpui/minimal/src/board.rs"]
+#[path = "../../../src/board.rs"]
 mod board;
 
 #[cfg(test)]
