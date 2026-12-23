@@ -13,9 +13,9 @@ and its own code is 1,096 B of that; the rest is XPUI.
 
 It is a [dessen](https://github.com/Free-Ink/dessen) app: a RISC-V program the
 reader's firmware runs in a sandbox, from the SD card. It is written in Rust on
-[XPUI](https://github.com/XPUI-Framework/xpui-framework), a SwiftUI-style
-UI framework for e-paper. Its manifest, [`app.json`](app.json), says
-`"home": true`, so CrossPoint can run it instead of its own home screen.
+[XPUI](https://github.com/XPUI-Framework/xpui-framework), a UI Framework for
+e-paper. Its manifest, [`app.json`](app.json), says `"home": true`, so
+CrossPoint can run it instead of its own home screen.
 
 ## In numbers
 
