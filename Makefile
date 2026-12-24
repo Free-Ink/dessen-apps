@@ -23,7 +23,7 @@ DSN ?= $(DESSEN_CLI)/target/release/dsn
 # The apps migrated to XPUI 0.2, the ones built and tested (kit, and the apps
 # still on it, wait outside the workspace: apps/xpui/Cargo.toml). Each
 # migration adds its app here and to the workspace's members.
-APPS = dice hello home lightsout minimal readstats sudoku
+APPS = dice hello home lightsout minimal nook readstats sudoku
 # Apps whose manifest requires PSRAM: built from their own folder, where
 # .cargo/config.toml raises APP_MEM past 64 KB, into a target dir of their own.
 PSRAM_APPS = readstats
@@ -111,7 +111,7 @@ check-sudoku: build/sudoku_xpui.bin runner
 
 check-nook: build/nook_xpui.bin runner
 	@mkdir -p build
-	rustc --edition 2024 --test apps/xpui/nook/src/board.rs -o build/nook_board_test && build/nook_board_test -q
+	rustc --edition 2024 --test apps/xpui/nook/src/model/mod.rs -o build/nook_model_test && build/nook_model_test -q
 	printf 't240,400;' | DESSEN_BOARD=touch DESSEN_MANIFEST=apps/xpui/nook/app.json $(RUNNER) build/nook_xpui.bin | grep -q '[01] of 7 plants'
 	@# ? opens the help page; its back arrow returns to the game.
 	printf 't448,32;t30,32;' | DESSEN_BOARD=touch DESSEN_SCREEN=480x800 $(RUNNER) build/nook_xpui.bin | awk '/How to Play/{h=1} h&&/ plants$$/{ok=1} END{exit !ok}'

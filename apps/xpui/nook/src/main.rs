@@ -3,7 +3,14 @@
 //! how many plants each row and column holds. Every shelf is generated on the
 //! device and has exactly one answer. Touch only: tap a cubby for a plant,
 //! again to cross it out, again to clear it; New deals another shelf and ?
-//! says how to play.
+//! says how to play. See README.md.
+//!
+//! The modules, from the data to the screen:
+//! - `model`: the shelf and its rules, a game in play and the sizes it is
+//!   drawn at (unit-tested);
+//! - `views`: the screens' parts and the game's art, which only draw what
+//!   they are given;
+//! - `screen`: the two screens, their state and what taps do.
 
 #![no_std]
 #![no_main]
@@ -11,21 +18,20 @@
 
 extern crate alloc;
 
-mod board;
 #[cfg(feature = "inspect")]
 mod inspect;
-mod paint;
+mod model;
 mod screen;
-mod view;
+mod views;
 
 use xpui::App;
 
-// Measured on the VM with an 8 x 8 shelf, the largest, through the help page
-// (a second screen on the stack) and the new-shelf question: heap 1064 B at
-// most, stack 2372 B at most (see docs/xpui-apps.md); these leave room to
-// spare.
-dessen::heap!(1792);
-dessen::stack!(3584);
+// Peaks measured on the VM over three shelves, the help page and New's
+// question, at every size: heap 2,552 B (3,016 B in the test build) and stack
+// 2,580 B. Each gets at most 50 % more, rounded up to 256 bytes, as
+// docs/xpui-apps.md says. See README.md.
+xpui_dessen::heap!(3584);
+xpui_dessen::stack!(3840);
 
 fn app() -> App {
     App::new(screen::Nook::new())

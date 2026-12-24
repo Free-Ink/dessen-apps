@@ -12,12 +12,12 @@ members = [
     "home",
     "lightsout",
     "minimal",
+    "nook",
     "readstats",
     "sudoku",
 ]
 exclude = [
     "kit",
-    "nook",
 ]
 
 [workspace.package]

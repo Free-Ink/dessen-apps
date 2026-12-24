@@ -48,6 +48,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nook_xpui"
+version = "0.1.0"
+dependencies = [
+ "xpui",
+ "xpui-dessen",
+]
+
+[[package]]
 name = "readstats_xpui"
 version = "0.1.0"
 dependencies = [

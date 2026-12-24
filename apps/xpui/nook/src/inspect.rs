@@ -1,23 +1,29 @@
-//! What nook reports of itself for the screen tests, `dsn test` (the
-//! `inspect` feature): its bookcase as one grid, read by the scenarios'
-//! checks. Test builds only.
+//! What nook reports of its bookcase to the screen tests, `dsn test` (the
+//! `inspect` feature): one grid whose properties are its cubbies, its
+//! numbers and whether it is solved, read by the scenarios' checks. Test
+//! builds only.
 
 use alloc::string::String;
 
-use crate::board::{Board, Content};
+use xpui::{Description, join};
+
+use crate::model::board::Content;
+use crate::model::game::{Clue, Game, Lane};
 
 /// The cubbies, a row at a time from the top, rows apart by `/`: `.` empty,
 /// `B` a book, `P` a plant, `!` a plant touching another, `x` crossed out.
-pub fn cells(board: &Board) -> String {
+fn cells(game: &Game) -> String {
+    let side = game.side();
     let mut out = String::new();
-    for cell in 0..board.side * board.side {
-        if cell > 0 && cell % board.side == 0 {
+    for cell in 0..side * side {
+        if cell > 0 && cell % side == 0 {
             out.push('/');
         }
-        out.push(match board.content(cell) {
+        let cubby = game.cubby(cell);
+        out.push(match cubby.content {
             Content::Empty => '.',
             Content::Book => 'B',
-            Content::Plant if board.crowded(cell) => '!',
+            Content::Plant if cubby.crowded => '!',
             Content::Plant => 'P',
             Content::Mark => 'x',
         });
@@ -25,21 +31,40 @@ pub fn cells(board: &Board) -> String {
     out
 }
 
-/// The numbers along one side, in order, and how each lane stands against its
-/// number (`short`, `met` or `over`): "2,0,1" and "short,met,met".
-pub fn lanes(numbers: &[u8], have: impl Fn(usize) -> u8) -> (String, String) {
-    let (mut values, mut states) = (String::new(), String::new());
-    for (lane, &want) in numbers.iter().enumerate() {
+/// The numbers along one side, `clue(lane)` for each of `side` lanes, in
+/// order, and how each lane stands against its number: "2,0,1" and
+/// "short,met,over".
+fn lanes(side: usize, clue: impl Fn(usize) -> Clue) -> (String, String) {
+    let (mut numbers, mut states) = (String::new(), String::new());
+    for lane in 0..side {
+        let clue = clue(lane);
         if lane > 0 {
-            values.push(',');
+            numbers.push(',');
             states.push(',');
         }
-        values.push_str(&kit::join!(u32::from(want)));
-        states.push_str(match have(lane).cmp(&want) {
-            core::cmp::Ordering::Less => "short",
-            core::cmp::Ordering::Equal => "met",
-            core::cmp::Ordering::Greater => "over",
+        numbers.push_str(&join!(u32::from(clue.number)));
+        states.push_str(match clue.lane {
+            Lane::Short => "short",
+            Lane::Met => "met",
+            Lane::Over => "over",
         });
     }
-    (values, states)
+    (numbers, states)
+}
+
+/// The bookcase as a grid labelled `title`, with its plants, books, cubbies
+/// and numbers.
+pub fn grid(game: &Game, title: &str) -> Description {
+    let (column_numbers, column_states) = lanes(game.side(), |lane| game.column(lane));
+    let (row_numbers, row_states) = lanes(game.side(), |lane| game.row(lane));
+    Description::new("grid", title)
+        .state("plants", &join!(game.plants()))
+        .state("books", &join!(game.books()))
+        .state("solved", if game.solved() { "yes" } else { "no" })
+        .state("cells", &cells(game))
+        .state("columns", &column_numbers)
+        .state("column-states", &column_states)
+        .state("rows", &row_numbers)
+        .state("row-states", &row_states)
+        .whole()
 }
