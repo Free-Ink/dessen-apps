@@ -3,9 +3,6 @@
 
 [workspace]
 resolver = "3"
-# The apps migrated to XPUI 0.2. kit, the old drawing layer, doesn't build
-# against it, so it and the apps still on it stay outside the workspace until
-# each one is migrated (its migration moves it back into `members`).
 members = [
     "dice",
     "hello",
@@ -15,9 +12,6 @@ members = [
     "nook",
     "readstats",
     "sudoku",
-]
-exclude = [
-    "kit",
 ]
 
 [workspace.package]

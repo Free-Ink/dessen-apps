@@ -10,7 +10,6 @@
 resolver = "3"
 members = [
     "dessen-host",
-    "kit-host",
     # Each app's own unit tests, in its folder (apps/xpui/<app>/tests/unit).
     "../../../apps/xpui/*/tests/unit",
 ]
@@ -23,7 +22,6 @@ publish = false
 
 [workspace.dependencies]
 dessen = { package = "dessen-host", path = "dessen-host" }
-kit = { package = "kit-host", path = "kit-host" }
 
 # Every crate here but dessen-host: no `unsafe`, as in the apps whose files they
 # test. dessen-host, the SDK's stand-in, needs it (its ConstStaticCell).
