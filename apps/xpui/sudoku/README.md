@@ -2,7 +2,7 @@
 
 Sudoku that makes its own puzzles on the reader, each with exactly one
 solution. The generator, its solver, the board and the number pad come to
-**3,200 bytes** of the app's own code.
+**3,192 bytes** of the app's own code.
 
 <p>
   <img src="tests/golden/sudoku_xpui/root.png" width="240" alt="Sudoku at 480x800: a new puzzle, 51 cells left, the cursor on the centre">
@@ -23,7 +23,7 @@ icon.
 | Memory asked for | 43,504 B of the 61,440 B every board gives: runs on the X3 and X4 |
 | Image | 35,248 B, of which Sudoku's own code is 3,192 B and XPUI's 24,932 B |
 | Heap | peaks at 1,464 B of 2,048 |
-| Stack | peaks at 4,532 B of 5,888, while a puzzle is made |
+| Stack | peaks at 4,520 B of 5,888, while a puzzle is made |
 | Source | 584 lines of Rust |
 | Tests | 37 walks with 10 checks, run 97 times at five sizes; 17 unit tests |
 
@@ -93,7 +93,7 @@ repository's [README](../../../README.md) lists the tools):
 
 ```sh
 dsn build                     # build/sudoku_xpui.bin and the card folder
-dsn run --board x4pro         # on CrossPoint's firmware, in an emulator
+dsn run --board x4            # on CrossPoint's firmware, in an emulator
 dsn test                      # the screen tests
 dsn check                     # manifest, settings, goldens, memory budget
 dsn report --peaks            # bytes, memory, the largest functions; peaks

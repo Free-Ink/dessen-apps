@@ -16,7 +16,7 @@ mod views;
 use xpui::App;
 
 // Measured on the VM (every key, taps and swipes, on each board, screens
-// from 480x800 to 1448x1072): heap 352 B and stack 968 B at most. Each gets
+// from 480x800 to 1448x1072): heap 352 B and stack 928 B at most. Each gets
 // at most 50 % more, rounded up to 256 bytes, as docs/xpui-apps.md says.
 xpui_dessen::heap!(512);
 xpui_dessen::stack!(1280);

@@ -27,7 +27,7 @@ use crate::model::generate;
 
 // Measured on the VM (keys and taps, solving the puzzle, a full board with a
 // mistake and the next puzzle, screens from 320x800 to 1448x1072): heap
-// 1,464 B and stack 4,532 B at most, the stack while a puzzle is made. Each
+// 1,464 B and stack 4,520 B at most, the stack while a puzzle is made. Each
 // gets at most 50 % more, rounded up to 256 bytes, as docs/xpui-apps.md says.
 xpui_dessen::heap!(2048);
 xpui_dessen::stack!(5888);

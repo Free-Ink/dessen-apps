@@ -27,13 +27,13 @@ use xpui::{App, Renderer};
 // Measured with the runner's paint method on every screen (480x800 to
 // 1072x1448), every board, with keys (round the books and the bar), swipes
 // and taps, an empty shelf, and shelves of 3, 12 and 120 books with the
-// longest records and covers: the heap peaks at 11,320 B (eight rows at
-// 1072x1448), the stack at 1,984 B (a tap). Heap: peak +40%; stack: peak +1 KB;
-// both rounded up to 256. The runner's covers are the largest
-// `library::cover` takes (three quarters as wide as tall, 832 B), so a real
-// one is never bigger.
+// longest records and covers: the heap peaks at 11,376 B (eight rows at
+// 1072x1448), the stack at 1,984 B (a tap). Each gets at most 50 % more,
+// rounded up to 256 bytes, as docs/xpui-apps.md says. The runner's covers
+// are the largest `library::cover` takes (three quarters as wide as tall,
+// 832 B), so a real one is never bigger.
 xpui_dessen::heap!(15872);
-xpui_dessen::stack!(3072);
+xpui_dessen::stack!(2816);
 
 fn app() -> App {
     let screen = Renderer::screen_size();

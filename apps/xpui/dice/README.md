@@ -85,7 +85,7 @@ repository's [README](../../../README.md) lists the tools):
 
 ```sh
 dsn build                     # build/dice_xpui.bin and the card folder
-dsn run --board x4pro         # on CrossPoint's firmware, in an emulator
+dsn run --board x4            # on CrossPoint's firmware, in an emulator
 dsn test                      # the screen tests
 dsn check                     # manifest, settings, goldens, memory budget
 dsn report --peaks            # bytes, memory, the largest functions; peaks

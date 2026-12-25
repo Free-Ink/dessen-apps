@@ -25,10 +25,10 @@ use xpui::App;
 use xpui_dessen::system as device;
 
 // Measured on the VM (keys and taps, screens from 480x800 to 1072x1448):
-// heap 3,360 B and stack 1,508 B at most. The heap gets 40 % more and the
-// stack 1 KB more, rounded up to 256 bytes, as docs/xpui-apps.md says.
+// heap 3,360 B and stack 1,492 B at most. Each gets at most 50 % more,
+// rounded up to 256 bytes, as docs/xpui-apps.md says.
 xpui_dessen::heap!(4864);
-xpui_dessen::stack!(2560);
+xpui_dessen::stack!(2048);
 
 fn app() -> App {
     // The device's root screen: Back has nowhere to go, so it stays. The

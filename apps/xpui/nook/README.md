@@ -65,8 +65,8 @@ src/inspect.rs     test builds only: what the bookcase tells the screen tests
   until the numbers allow no second answer.
 - **The model is plain Rust.** Everything the screen shows, from each
   number's state to the hint, is worked out in [`src/model/`](src/model),
-  which uses `core` alone. Its tests run with `rustc`, with no cargo and no
-  XPUI.
+  which uses `core` alone, so its tests run on the computer with no XPUI
+  ([`tests/unit`](tests/unit) includes it).
 - **One screen type for three pages.** The shelf, How to Play and the
   question are one `Nook` enum, so they share one copy of XPUI's screen
   code. The question shares the game with the shelf through an
@@ -86,7 +86,7 @@ dsn run --board x4pro         # on CrossPoint's firmware, in an emulator
 dsn test                      # the screen tests
 dsn check                     # manifest, settings, goldens, memory budget
 dsn report --peaks            # bytes, memory, the largest functions; peaks
-rustc --edition 2024 --test src/model/mod.rs -o build/nook_model_test && build/nook_model_test
+cd tests/unit && cargo test   # the unit tests
 ```
 
 - **Screen tests** ([`tests/nook_xpui.scenarios`](tests/nook_xpui.scenarios))
@@ -95,6 +95,7 @@ rustc --edition 2024 --test src/model/mod.rs -o build/nook_model_test && build/n
   test build reports is checked on every screen, at 480x800, 800x480,
   552x768 and 1448x1072. The goldens are kept at 480x800 and at the EEGO
   A4's 552x768.
-- **Unit tests** live in the model's files: the rules, shelves with one
-  answer, the hint, the numbers' states, the cubbies, a solved shelf and the
-  next, New, the sizes, and setting the rules in lines.
+- **Unit tests** live in the model's files, run by
+  [`tests/unit`](tests/unit): the rules, shelves with one answer, the hint,
+  the numbers' states, the cubbies, a solved shelf and the next, New, the
+  sizes, and setting the rules in lines.

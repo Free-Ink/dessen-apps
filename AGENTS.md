@@ -8,15 +8,17 @@ CLI** (the dessen-cli repository). Both are checked out beside this one.
 ## Map
 
 ```
-apps/xpui/               the Cargo workspace: one crate per app, and kit (shared)
+apps/xpui/               the Cargo workspace: one crate per app
   .cargo/config.toml     how an image links: RV32IM, dessen.ld, 64 KB
   rust-toolchain.toml    the pin: 1.100.1, riscv32im, llvm-tools
   <app>/                 one app, all of it, as `dsn new` lays one out:
     app.json             its manifest (title, description, requires), its icon beside it
     dsn.toml             its dsn settings: the golden sizes
+    .cargo/config.toml   its own flags (the inline threshold; readstats' APP_MEM)
     tests/               <app>_xpui.scenarios, golden/<app>_xpui/, fixtures/, unit/
+    tools/               scripts for this app alone (readstats: its log fixture, its glyphs)
 tests/xpui/              unit/ (the host workspace that runs each app's unit crate), README.md
-tools/                   sizes.sh, peaks.sh, readstats_fixture.py, readstats_glyphs.py
+tools/                   sizes.sh, peaks.sh
 docs/xpui-apps.md        writing an XPUI app: entry point, memory, image size
 .cargo/local.toml.example  build against local checkouts of Dessen and XPUI
 rustfmt.toml             how `make fmt` formats both workspaces
@@ -26,9 +28,9 @@ rustfmt.toml             how `make fmt` formats both workspaces
 
 ```sh
 make test               # build every app, run its checks, every walk and the unit tests  <- after any change
-make                    # build/<app>_xpui.bin, the images a device runs
+make                    # build/<app>_xpui.bin, the images a device runs (dsn build's, byte for byte)
 make check              # every app on dessen's runner with scripted keys and taps
-make screens            # every walk (dsn test): checks at 3 sizes, goldens at 480x800
+make screens            # every walk (dsn test): checks at every size, goldens at the app's dsn.toml sizes
 make screens APP=nook   # one app's walks
 make bless APP=nook     # rewrite its goldens after a deliberate change (look first!)
 make standards          # what each app still breaks of the screen standards
@@ -43,8 +45,10 @@ make sd                 # build/sd/plugins/<app>_xpui/ for an SD card
 The Dessen CLI's `dsn` works on one app: `dsn build --app apps/xpui/nook`
 (its card folder), `dsn report --app …` (memory, boards, largest code) and
 `dsn run --app … --board x4pro` (CrossPoint's firmware in eink-qemu). It reads
-the app's manifest from `[package.metadata.dessen]` in its `Cargo.toml`, so a
-new app gets that table too. The screen tests stay `make screens`.
+the app's manifest from `app.json` in its folder, so a new app gets one too,
+and its memory budget from `[package.metadata.dessen.budget]` in its
+`Cargo.toml` (`dsn report --update-budget` writes it). `dsn check` and
+`dsn test` work in each app's folder; `make screens` runs every app's walks.
 
 `DESSEN=<path>` and `DESSEN_CLI=<path>` name the checkouts if they are not
 `../dessen` and `../dessen-cli` (or `../dessen-tooling`); `RUNNER=` and
@@ -56,7 +60,7 @@ new app gets that table too. The screen tests stay `make screens`.
    ([`docs/writing-apps.md`](https://github.com/Free-Ink/dessen/blob/master/docs/writing-apps.md#screen-standards)
    in dessen). nook is the reference implementation; game graphics follow
    dessen's `docs/drawing-icons.md`.
-2. **No `unsafe`.** Every app and `kit` carry `#![forbid(unsafe_code)]`, and
+2. **No `unsafe`.** Every app carries `#![forbid(unsafe_code)]`, and
    both workspaces forbid it in `[workspace.lints]` (all but `dessen-host`).
 3. **64 KB.** A release image must fit; the link fails past it. Check
    `make sizes` after a change that adds code or data, and `make peaks`
@@ -72,9 +76,11 @@ new app gets that table too. The screen tests stay `make screens`.
 
 Every XPUI app (new or changed) is covered by **screen tests**
 (`dsn test`, from the Dessen CLI, on the dessen runtime built into it): walks that
-drive it to each screen, drawn with FreeInk's real renderer and fonts at
-480×800, 800×480 and 1448×1072 and checked there (on screen, text fits and
-stays apart, the standards). At 480×800 each screen is also compared with its
+drive it to each screen, drawn with FreeInk's real renderer and fonts at the
+sizes its scenarios list (480×800, 800×480, 552×768, 1448×1072) and checked
+there (on screen, text fits and stays apart, the standards). At the golden
+sizes its `dsn.toml` names (480×800, the EEGO A4's 552×768, and the X3's
+528×792 in apps that run on the X3) each screen is also compared with its
 committed PNG golden and element positions within 1 px; the other sizes'
 pictures go to `build/screens/` for a look. Pure logic gets **unit tests** on
 the host.

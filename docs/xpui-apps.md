@@ -19,8 +19,8 @@ board reports no band, so it shows no hints and its content keeps that space.
 
 use xpui::{App, NavigationScreen, Screen, Text, View, vstack};
 
-dessen::heap!(1024);
-dessen::stack!(2560);
+xpui_dessen::heap!(1024);
+xpui_dessen::stack!(2560);
 
 struct Hello;
 
@@ -43,7 +43,7 @@ xpui_dessen::main!(app); // returns when Back leaves the screen
 **An app needs no `unsafe`.** `xpui_dessen::main!` writes the entry point the
 image's `_start` calls (a plain `dessen` app uses `dessen::main!(run)` for
 the same), installs the backend and runs the app, so every app in
-`apps/xpui/` and the shared `kit` crate carries `#![forbid(unsafe_code)]`.
+`apps/xpui/` carries `#![forbid(unsafe_code)]`.
 State too big for the stack and with no reason to be on the heap goes in a
 `dessen::ConstStaticCell`, which hands out `&'static mut` to its value once:
 
@@ -61,39 +61,53 @@ function pointers, so the linker drops every host method an app never calls
 Taps on the desktop runner need a board with touch: `DESSEN_BOARD=both`
 (or `touch`), since the default board has keys only and drops `t<x>,<y>;`.
 
-`make` builds all eight into `build/<name>_xpui.bin`, `make check` checks each
-on dessen's runner, the launchers with the same checks as their C and Rust
-versions, and `make test` adds the screen and unit tests; `make sd` stages
-them. Cargo fetches xpui, its dessen backend and the dessen SDK from git the
+`make` builds all eight into `build/<name>_xpui.bin`, each from its own
+folder as `dsn build` does, so its `.cargo/config.toml` applies and the image
+is the same, byte for byte. `make check` checks each on dessen's runner, the
+launchers with the same checks as their C and Rust versions, and `make test`
+adds the screen and unit tests; `make sd` stages them. Cargo fetches xpui, its dessen backend and the dessen SDK from git the
 first time, so that build needs the network.
 
 Each app asks only for the memory it uses, which matters on an ESP32-C3: the
 firmware needs the whole block in one piece of internal RAM, and on dessen the
 code is RAM too, since the VM loads the whole image. Each app's `main.rs` sets
-its heap with `dessen::heap!` and its stack with `dessen::stack!`, from the
-peaks measured on the VM (covers at full size, portrait screens up to
-1072×1448, keys and taps): the heap gets 40% or 512 bytes more, whichever is
-larger, and the stack 25% or 1 KB, rounded up to 256 bytes; `make peaks`
-measures them again and `make sizes` prints what each image asks for.
-`APP_MEM=65536` makes the link fail for an app past the 64 KB every dessen
-app must fit in.
+its heap with `xpui_dessen::heap!` and its stack with `xpui_dessen::stack!`,
+from the peaks `dsn check` measures: it runs every walk of the app's screen
+tests on the release image, one step at a time, and keeps the most heap and
+the most stack any step used (`dsn test --peaks` shows them walk by walk).
+Each gets at most 50 % more than its peak, rounded up to 256 bytes, and
+never less than `dsn check` accepts. In numbers: a multiple of 256 B, at least
+the peak plus 10 % and at most the peak plus 50 % (dice's heap peaks at
+1,384 B, so 1,536 B to 2,048 B; it gets 2,048 B). That is `dsn check`'s rule:
 
-| App | Asks for | Code + data | Heap (peak) | Stack (deepest) |
+- less than 10 % over the peak fails;
+- more than 50 % over it warns, unless the test build, which reports what it
+  draws and runs in the same room, needs it (its own peak plus 10 %).
+
+`make peaks` measures the peaks on dessen's runner too, with covers at full
+size, and `make sizes` prints what each image asks for. `APP_MEM=65536` makes
+the link fail for an app past the 64 KB every dessen app must fit in; an app
+without PSRAM asks for at most 61,440 B, what every board gives.
+
+What each app asks for now, its image (code and data), and the heap and
+stack it sets aside, each with the peak `dsn check` measures:
+
+| App | Asks for | Image | Heap (peak) | Stack (peak) |
 |---|---|---|---|---|
-| hello | 19.5 KB | 16.2 KB | 1.0 KB (0.3 KB) | 2.2 KB (1.2 KB) |
-| dice | 27.3 KB | 23.5 KB | 1.2 KB (0.6 KB) | 2.5 KB (1.4 KB) |
-| lightsout | 23.7 KB | 19.9 KB | 1.2 KB (0.6 KB) | 2.5 KB (1.4 KB) |
-| minimal | 25.2 KB | 20.7 KB | 1.8 KB (1.0 KB) | 2.8 KB (1.7 KB) |
-| sudoku | 30.3 KB | 23.1 KB | 1.8 KB (1.0 KB) | 5.5 KB (4.3 KB) |
-| nook (Book Nook) | 44.5 KB | 39.0 KB | 1.8 KB (1.0 KB) | 3.5 KB (2.3 KB) |
-| home (Recents) | 41.3 KB | 27.0 KB | 11.8 KB (8.4 KB) | 2.5 KB (1.4 KB) |
-| readstats | 61.4 KB | 43.5 KB | 9.2 KB (6.5 KB) | 6.0 KB (4.7 KB, importing) |
+| hello | 18,912 B | 16,920 B | 512 B (352 B) | 1,280 B (928 B) |
+| dice | 36,032 B | 32,124 B | 2,048 B (1,384 B) | 1,536 B (1,168 B) |
+| lightsout | 27,680 B | 24,660 B | 1,280 B (912 B) | 1,536 B (1,040 B) |
+| minimal | 33,168 B | 26,056 B | 4,864 B (3,360 B) | 2,048 B (1,492 B) |
+| sudoku | 43,504 B | 35,248 B | 2,048 B (1,464 B) | 5,888 B (4,520 B) |
+| nook (Book Nook) | 61,088 B | 53,312 B | 3,584 B (2,552 B) | 3,840 B (2,580 B) |
+| home (Recents) | 60,000 B | 41,108 B | 15,872 B (11,376 B) | 2,816 B (1,984 B) |
+| readstats (PSRAM) | 107,040 B | 78,460 B | 21,248 B (15,016 B) | 4,352 B (3,276 B) |
 
 About 15 KB of every image is XPUI itself, its dessen backend and the chrome
 it draws; hello's own code is a few hundred bytes. What keeps the rest small:
 
 - **No `format!`.** It links Rust's formatting machinery, 3 to 5 KB of every
-  image that uses it. `kit::join!("Level ", level)` puts words and numbers
+  image that uses it. `xpui::join!("Level ", level)` puts words and numbers
   together without it.
 - **No interaction per cell.** XPUI keeps 48 bytes for each one, so an
   `xpui::CellGrid` declares one for the whole board and works out the cell
@@ -104,22 +118,18 @@ it draws; hello's own code is a few hundred bytes. What keeps the rest small:
 - **Images go to the firmware as they are.** xpui's 1-bit images are already
   dessen's `DSN_BITMAP_MASK` format, so the backend passes the app's bytes
   straight to `dsn_bitmap`, with no copy.
-- **One buffer per cover.** `kit::Bitmap::cover` sizes its buffer from the
-  height asked for, decodes the cover in it, and cuts it down in place: the
-  SDK heap shrinks a block where it is, and grows one into free space right
-  after it, so neither needs room for a second copy.
+- **One buffer per cover.** `xpui_dessen::library::cover` sizes its buffer
+  from the height asked for (a cover three quarters as wide as it is tall at
+  most) and makes the image in the buffer it was read into, so a cover never
+  needs room for two copies of itself.
 - **Reading Stats keeps titles in the log.** Its tally of 64 books holds each
   title's offset in the session log, and reads back only the three it shows.
 
 Things to know:
 
-- **Back on the root screen ends the app.** A home launcher claims it in
-  `on_key` instead, as `minimal` does; Recents opens Files with it.
-- **The apps share `apps/xpui/kit`:** `kit::shelf` reads the recents
-  shelf, `kit::Bitmap` draws a cover or a bundled icon (dessen's 1-bit format),
-  `kit::text` and `kit::Face` place a line of text in a box in any of the
-  firmware's three faces, `kit::status` builds the clock/battery title, and
-  `kit::join!` builds strings.
+- **Back on the root screen ends the app.** A home launcher keeps its root
+  screen with `App::keep_root()` instead, as `minimal` does, or claims Back
+  in `on_key`: Recents opens Files with it.
 - **Covers load before the page draws.** The C Recents shows a page, then pops
   each cover in on its own redraw; XPUI only repaints after an event, so the
   XPUI version fetches a page's covers first (slow only the first time the
@@ -127,10 +137,11 @@ Things to know:
 - **Custom drawing is a `View`.** The puzzles draw their boards with
   `xpui::CellGrid`, which sizes square cells to the space given, paints each
   through one closure and sends `on_cell_tap(index)` for a tap;
-  `kit::digit` draws seven-segment numbers.
+  `xpui::SegmentDigits` draws seven-segment numbers.
 - **Keys reach the screen first** through `on_key`, so a game can claim Up,
-  Down and Confirm for its cursor. `kit::step` moves a cursor along a row with
-  Left/Right, when the board sends them, and through every cell with Up/Down.
+  Down and Confirm for its cursor. `xpui::grid::step` moves a cursor: on a
+  board with Left and Right, those along a row and Up and Down by a row;
+  without them, Up and Down through every cell.
 - **Clipping is real** through `dsn_set_clip`, so a `ScrollView` stays inside
   its frame. A dialog's dimmed backdrop uses `DSN_SCRIM`, and dims only where
   the firmware's renderer supports it.

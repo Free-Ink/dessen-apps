@@ -21,10 +21,10 @@ Framework for e-paper. Its manifest, [`app.json`](app.json), says
 
 | | |
 |---|---|
-| Memory asked for | 60,288 B of the 61,440 B every board gives: runs on the X3 and X4 |
-| Image | 41,144 B, of which Recents' own code is 3.5 KB and XPUI's 26.8 KB |
+| Memory asked for | 60,000 B of the 61,440 B every board gives: runs on the X3 and X4 |
+| Image | 41,108 B, of which Recents' own code is 3.5 KB and XPUI's 26.8 KB |
 | Heap | peaks at 11,376 B of 15,872, with eight rows of covers at 1072x1448 |
-| Stack | peaks at 1,984 B of 3,072 |
+| Stack | peaks at 1,984 B of 2,816 |
 | Source | about 750 lines of Rust |
 | Tests | 70 walks with 114 checks, run 200 times at six sizes; 38 unit tests |
 

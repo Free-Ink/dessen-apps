@@ -3,7 +3,7 @@
 The classic puzzle on a five-by-five board: flipping a square also flips its
 four neighbours, and you win when every square is white. Every level is the
 same each time and can be solved, and the whole game, rules and views, is
-**1,392 bytes** of the app's own code.
+**1,440 bytes** of the app's own code.
 
 <p>
   <img src="tests/golden/lightsout_xpui/move-press.png" width="240" alt="Lights Out at 480x800: level 1 after one move, the cursor's dot on the third square">
@@ -21,8 +21,8 @@ icon.
 
 | | |
 |---|---|
-| Memory asked for | 27,664 B of the 61,440 B every board gives: runs on the X3 and X4 |
-| Image | 24,656 B, of which Lights Out's own code is 1,392 B and XPUI's 17,136 B |
+| Memory asked for | 27,680 B of the 61,440 B every board gives: runs on the X3 and X4 |
+| Image | 24,660 B, of which Lights Out's own code is 1,440 B and XPUI's 17,092 B |
 | Heap | peaks at 912 B of 1,280 |
 | Stack | peaks at 1,040 B of 1,536 |
 | Source | 321 lines of Rust |
@@ -84,7 +84,7 @@ Everything Lights Out is made of is in this folder, so these run from here
 
 ```sh
 dsn build                     # build/lightsout_xpui.bin and the card folder
-dsn run --board x4pro         # on CrossPoint's firmware, in an emulator
+dsn run --board x4            # on CrossPoint's firmware, in an emulator
 dsn test                      # the screen tests
 dsn check                     # manifest, settings, goldens, memory budget
 dsn report --peaks            # bytes, memory, the largest functions; peaks

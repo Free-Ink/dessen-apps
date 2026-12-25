@@ -2,8 +2,8 @@
 
 The reader's home screen, as an app: a short menu in the middle of the
 screen, under the time and the charge. Edit one table and it is your own
-home. It asks for **34,400 bytes of memory**, code, heap and stack together,
-and its own code is 1,096 B of that; the rest is XPUI.
+home. It asks for **33,168 bytes of memory**, code, heap and stack together,
+and its own code is 1,052 B of that; the rest is XPUI.
 
 <p>
   <img src="tests/golden/minimal_xpui/root.png" width="240" alt="Minimal at 480x800, Continue Reading selected">
@@ -21,10 +21,10 @@ CrossPoint can run it instead of its own home screen.
 
 | | |
 |---|---|
-| Memory asked for | 34,400 B of the 61,440 B every board gives: runs on the X3 and X4 |
-| Image | 26,776 B, of which Minimal's own code is 1.1 KB and XPUI's 18.8 KB |
+| Memory asked for | 33,168 B of the 61,440 B every board gives: runs on the X3 and X4 |
+| Image | 26,056 B, of which Minimal's own code is 1.1 KB and XPUI's 18.3 KB |
 | Heap | peaks at 3,360 B of 4,864 |
-| Stack | peaks at 1,508 B of 2,560 |
+| Stack | peaks at 1,492 B of 2,048 |
 | Source | about 240 lines of Rust |
 | Tests | 17 walks with 14 checks, run 53 times at five sizes; 6 unit tests |
 

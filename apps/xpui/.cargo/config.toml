@@ -1,8 +1,8 @@
 # Every app is a dessen image: RV32IM (the VM decodes no compressed
 # instructions), linked by dessen's app.ld. Each app asks for what it uses:
-# code, data, and the heap and stack its main.rs sets with `dessen::heap!` and
-# `dessen::stack!`, sized from measured peaks with room to spare
-# (`make peaks`). APP_STACK is only the stack of an app that sets none.
+# code, data, and the heap and stack its main.rs sets with `xpui_dessen::heap!`
+# and `xpui_dessen::stack!`, sized from the peaks `dsn check` measures
+# (docs/xpui-apps.md). APP_STACK is only the stack of an app that sets none.
 # APP_MEM is the 64 KB every dessen app must fit in: the link fails past it.
 
 # Local checkouts of dessen or XPUI: ../../.cargo/local.toml.example.

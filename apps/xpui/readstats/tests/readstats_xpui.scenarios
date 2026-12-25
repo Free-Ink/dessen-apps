@@ -11,6 +11,7 @@
 # icons, round.
 # Books have no covers but in the walks marked `covers` (dsn's stand-ins).
 app = readstats_xpui
+manifest = app.json
 board = both
 sizes = 480x800 800x480 552x768 1448x1072
 standards = taps actions

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Write a reading session log for `make rust` to check apps/readstats.rs against.
+"""Write a reading session log for the runner checks of Reading Stats:
+`make check-readstats` and `make peaks` (tools/peaks.sh) in the repository.
 
-Usage: readstats_fixture.py <fs-root>
+Usage: apps/xpui/readstats/tools/readstats_fixture.py <fs-root>
 Dated relative to now, in the local zone, because the app asks the host clock
 what "today" is. Expected: Today 30m, Last 7 days 45m, Streak 2 days,
 Total 5h 45m over 32 sessions.

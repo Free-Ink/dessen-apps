@@ -41,6 +41,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "nook-logic"
+version = "0.1.0"
+
+[[package]]
 name = "readstats-logic"
 version = "0.1.0"
 dependencies = [

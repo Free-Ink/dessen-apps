@@ -18,9 +18,10 @@ test = false
 bench = false
 
 [features]
-# Test builds only (`dsn test`): every XPUI component reports what it is
-# to the screen tests, `dsn test` (dsn_describe), and the bookcase its cubbies
-# and numbers (src/inspect.rs). Shipped builds leave it off.
+# The test build: every XPUI component reports what it is to the screen tests
+# (dsn_describe), and the bookcase its cubbies and numbers (src/inspect.rs), so
+# the scenarios' checks can name them. `dsn test` builds with it; a release
+# build leaves it off and carries none of it.
 inspect = ["xpui/inspect", "xpui-dessen/inspect"]
 
 [dependencies]

@@ -11,3 +11,7 @@ name = "dessen"
 [dependencies]
 # The real SDK, for its constants: on the host it has no calls.
 sdk = { package = "dessen", git = "https://github.com/Free-Ink/dessen", branch = "master", default-features = false }
+
+# Not the workspace's lints: the SDK's stand-in needs `unsafe` (its
+# ConstStaticCell), which they forbid.
+[lints]

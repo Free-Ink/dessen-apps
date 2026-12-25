@@ -60,9 +60,10 @@ that draws nothing. An app is not done until all of this is in and
 When you change how an app draws (a new XPUI core, a new component, a
 refactor), its screens must come out the same.
 
-The reference is the committed goldens in `golden/<app>/`, not an earlier
-run: every run compares against those files. They change only when you bless.
-So there is nothing to record before you start. If `make test` passed on the
+The reference is the committed goldens in
+`apps/xpui/<app>/tests/golden/<app>_xpui/`, not an earlier run: every run
+compares against those files. They change only when you bless. So there is
+nothing to record before you start. If `make test` passed on the
 commit you start from, you have a clean baseline.
 
 ### One app at a time
@@ -73,14 +74,15 @@ Migrating several apps one after another works best app by app:
 2. Run `make screens APP=<app>` (for example `APP=nook`): only that
    app's walks, a few seconds. `make test` runs every app.
 3. For each failure, read what moved (`text 'How to Play' moved +0,+2`) and
-   open the diff image in `build/screen-diffs/<app>/`. Red is ink that moved
-   more than 1 px, black is ink that held.
+   open the diff image in `apps/xpui/<app>/build/screen-diffs/<app>_xpui/`.
+   Red is ink that moved more than 1 px, black is ink that held.
    - **Nothing should have moved:** fix the code and run again.
    - **A walk "did not reach its screen":** its tap missed the new layout.
      Re-aim the tap; don't delete the walk.
    - **It moved on purpose** (the new component sits 4 px lower, and that
      is right): run `make bless APP=<app>`, open the PNGs it rewrote in
-     `golden/<app>/`, and check they show what you meant.
+     `apps/xpui/<app>/tests/golden/<app>_xpui/`, and check they show what
+     you meant.
 4. Run `make test`; everything passes.
 5. Commit the app's code together with any goldens you blessed, so a reviewer
    sees the picture change next to its cause. Then go to the next app.
@@ -110,7 +112,7 @@ same pixels, so a golden blessed on a Mac passes in CI.
 
 ## Screen tests
 
-Each app has a `<app>.scenarios` file of *walks*. A walk is a list of events
+Each app has a `tests/<app>_xpui.scenarios` file of *walks*. A walk is a list of events
 that brings the app to one screen or state. **`dsn test`**, from the
 [Dessen CLI](https://github.com/Free-Ink/dessen-cli), runs every walk at 480×800,
 800×480 and 1448×1072, on the dessen runtime built into dsn: dessen's
@@ -124,12 +126,13 @@ The scenario format, the goldens, the checks (`check "Hyperion" below
 [`docs/scenarios.md`](https://github.com/Free-Ink/dessen-cli/blob/main/docs/scenarios.md). In short:
 
 - **Goldens are at the sizes the app's `dsn.toml` names** (`[test] goldens`:
-  480×800, the EEGO A4's 552×768 and the Xteink X3's 528×792). The screen a
-  walk ends on is compared with `tests/golden/<app>/<screen>.png` (ink within
+  480×800, the EEGO A4's 552×768, and the Xteink X3's 528×792 in the apps
+  that run on it: not touch-only or PSRAM apps). The screen a
+  walk ends on is compared with `tests/golden/<app>_xpui/<screen>.png` (ink within
   1 px) and `<screen>.elements` (each text and button within 1 px), named
   `<screen>@<size>` past 480×800; `walks.txt` records how each walk ends. A
-  diff image goes to the app's `build/screen-diffs/<app>/`. The other sizes'
-  pictures go to its `build/screens/<app>/`, for a look.
+  diff image goes to the app's `build/screen-diffs/<app>_xpui/`. The other sizes'
+  pictures go to its `build/screens/<app>_xpui/`, for a look.
 - **Every frame, at every size**, draws nothing off the screen, gives every
   text a box at least a line tall, and keeps texts apart.
 - **An app's `standards =` line** (`bar taps actions`) and its checks hold on
@@ -218,7 +221,7 @@ byte. To run CI elsewhere, it needs:
 | The Dessen CLI checked out (`../dessen-cli`, or `DESSEN_CLI=<path>`) | `dsn test`, the screen tests |
 | Rust 1.100.1 with the `riscv32im-unknown-none-elf` target and `llvm-tools` (rustup reads `apps/xpui/rust-toolchain.toml`) | The apps, `llvm-objcopy` for their images, and the unit tests on the host |
 | Network for the first Cargo build | xpui, xpui-backends and the dessen SDK are git dependencies |
-| Python 3 (standard library only) | `tools/readstats_fixture.py` and a few `make check` one-liners; not the screen tests |
+| Python 3 (standard library only) | `apps/xpui/readstats/tools/readstats_fixture.py` and a few `make check` one-liners; not the screen tests |
 
 ```sh
 make test       # everything

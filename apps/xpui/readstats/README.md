@@ -22,10 +22,10 @@ CrossPoint can run it instead of its own home screen, and `"requires":
 
 | | |
 |---|---|
-| Memory asked for | 108,128 B of the 131,072 B (128 KB) it is linked for: PSRAM boards only, not the X3 or X4 |
-| Image | 79,548 B, of which Reading Stats' own code is 13.6 KB and XPUI's 46.3 KB |
+| Memory asked for | 107,040 B of the 131,072 B (128 KB) it is linked for: PSRAM boards only, not the X3 or X4 |
+| Image | 78,460 B, of which Reading Stats' own code is 13.3 KB and XPUI's 45.7 KB |
 | Heap | peaks at 15,016 B of 21,248, with the book's cover drawn |
-| Stack | peaks at 3,308 B of 4,352 |
+| Stack | peaks at 3,276 B of 4,352 |
 | Source | about 1,750 lines of Rust |
 | Tests | 24 walks with 30 checks, run 97 times at six sizes; 39 unit tests |
 

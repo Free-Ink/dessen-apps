@@ -20,16 +20,8 @@ RUNNER ?= $(DESSEN)/build/dessen
 DESSEN_CLI ?= $(firstword $(wildcard ../dessen-cli ../dessen-tooling) ../dessen-cli)
 DSN ?= $(DESSEN_CLI)/target/release/dsn
 
-# The apps migrated to XPUI 0.2, the ones built and tested (kit, and the apps
-# still on it, wait outside the workspace: apps/xpui/Cargo.toml). Each
-# migration adds its app here and to the workspace's members.
+# The apps, each in apps/xpui/<app> and in the workspace's members.
 APPS = dice hello home lightsout minimal nook readstats sudoku
-# Apps whose manifest requires PSRAM: built from their own folder, where
-# .cargo/config.toml raises APP_MEM past 64 KB, into a target dir of their own.
-PSRAM_APPS = readstats
-comma := ,
-empty :=
-space := $(empty) $(empty)
 # LOCKED=--locked (CI) builds exactly the commits in the committed lockfiles,
 # the ones the goldens were drawn with, and fails if a Cargo.toml changed
 # without its lockfile.
@@ -43,35 +35,34 @@ export LLVM_BIN RUNNER
 
 all: $(APPS:%=build/%_xpui.bin)
 
-# The apps: one cargo build for the apps that fit 64 KB (the link fails past
-# it), one per PSRAM app from its own folder, then each image cut out of its
-# ELF.
-OUT = build/xpui/$(TARGET)/release
-PSRAM_OUT = build/xpui-psram/$(TARGET)/release
+# The apps, each built from its own folder as `dsn build` builds it, so its
+# .cargo/config.toml applies (the inline threshold, a PSRAM app's APP_MEM),
+# into a target dir of its own (build/xpui/<app>/), then each image cut out
+# of its ELF: the same bytes as `dsn build`'s. The link fails past APP_MEM.
 cargo-build:
-	cd apps/xpui && $(CARGO) build $(LOCKED) --release $(patsubst %,-p %_xpui,$(filter-out $(PSRAM_APPS),$(APPS))) --target-dir ../../build/xpui
-	@for a in $(filter $(PSRAM_APPS),$(APPS)); do \
-	  (cd apps/xpui/$$a && $(CARGO) build $(LOCKED) --release --target-dir ../../../build/xpui-psram) || exit 1; done
+	@for a in $(APPS); do \
+	  (cd apps/xpui/$$a && $(CARGO) build $(LOCKED) --release --target-dir $(CURDIR)/build/xpui/$$a) || exit 1; done
 	@if [ -f .cargo/local.toml ]; then echo "note: .cargo/local.toml is in place, so the lockfiles now name local paths: do not commit them (.cargo/local.toml.example says how to undo it)"; fi
 
 $(APPS:%=build/%_xpui.bin): build/%_xpui.bin: cargo-build
-	$(OBJCOPY) -O binary $(if $(filter $*,$(PSRAM_APPS)),$(PSRAM_OUT),$(OUT))/$*_xpui $@
+	$(OBJCOPY) -O binary build/xpui/$*/$(TARGET)/release/$*_xpui $@
 
-# The test builds of the same apps (build/inspect/): every XPUI component and
-# what an app draws itself reports what it is (each app's own `inspect`
-# feature), dsn_describe, so the scenarios' checks can name it.
-# They draw the same pictures; shipped images carry none of it. A test build
-# may pass 64 KB: it runs on the desktop, which gives an app 1 MB, and never on
-# a device. A second APP_MEM after the one in .cargo/config.toml wins.
-INSPECT_OUT = build/xpui-inspect/$(TARGET)/release
+# The test builds of the same apps (build/inspect/), each from its own folder
+# too: every XPUI component and what an app draws itself reports what it is
+# (each app's own `inspect` feature), dsn_describe, so the scenarios' checks
+# can name it. They draw the same pictures; shipped images carry none of it.
+# A test build may pass 64 KB: it runs on the desktop, which gives an app
+# 1 MB, and never on a device. A second APP_MEM after the one in
+# .cargo/config.toml wins.
 INSPECT_MEM = --config 'target.$(TARGET).rustflags=["-C","link-arg=--defsym=APP_MEM=131072"]'
 cargo-inspect:
-	cd apps/xpui && $(CARGO) build $(LOCKED) --release $(APPS:%=-p %_xpui) --features $(subst $(space),$(comma),$(APPS:%=%_xpui/inspect)) $(INSPECT_MEM) --target-dir ../../build/xpui-inspect
+	@for a in $(APPS); do \
+	  (cd apps/xpui/$$a && $(CARGO) build $(LOCKED) --release --features inspect $(INSPECT_MEM) --target-dir $(CURDIR)/build/xpui-inspect/$$a) || exit 1; done
 
 INSPECT_BINS = $(APPS:%=build/inspect/%_xpui.bin)
 $(INSPECT_BINS): build/inspect/%_xpui.bin: cargo-inspect
 	@mkdir -p build/inspect
-	$(OBJCOPY) -O binary $(INSPECT_OUT)/$*_xpui $@
+	$(OBJCOPY) -O binary build/xpui-inspect/$*/$(TARGET)/release/$*_xpui $@
 
 # The runner: dessen's build/dessen, built in the dessen checkout unless
 # RUNNER names one. Make there rebuilds only what changed.
@@ -88,8 +79,8 @@ dsn:
 	  test -f $(DESSEN_CLI)/Cargo.toml || { echo "dsn: no Dessen CLI checkout at $(DESSEN_CLI) (pass DESSEN_CLI=<path> or DSN=<binary>)"; exit 1; }; \
 	  DESSEN_DIR=$(abspath $(DESSEN)) $(CARGO) build --release $(LOCKED) --manifest-path $(DESSEN_CLI)/Cargo.toml; fi
 
-# Every app on the runner with scripted keys and taps, and nook's board rules:
-# check-<app> for each app in APPS.
+# Every app on the runner with scripted keys and taps: check-<app> for each
+# app in APPS.
 check: $(APPS:%=check-%)
 	@echo "checks: PASS"
 
@@ -110,8 +101,6 @@ check-sudoku: build/sudoku_xpui.bin runner
 	printf ncb | $(RUNNER) build/sudoku_xpui.bin | grep -q 'cells left'
 
 check-nook: build/nook_xpui.bin runner
-	@mkdir -p build
-	rustc --edition 2024 --test apps/xpui/nook/src/model/mod.rs -o build/nook_model_test && build/nook_model_test -q
 	printf 't240,400;' | DESSEN_BOARD=touch DESSEN_MANIFEST=apps/xpui/nook/app.json $(RUNNER) build/nook_xpui.bin | grep -q '[01] of 7 plants'
 	@# ? opens the help page; its back arrow returns to the game.
 	printf 't448,32;t30,32;' | DESSEN_BOARD=touch DESSEN_SCREEN=480x800 $(RUNNER) build/nook_xpui.bin | awk '/How to Play/{h=1} h&&/ plants$$/{ok=1} END{exit !ok}'
@@ -128,10 +117,10 @@ check-home: build/home_xpui.bin runner
 	$(RUNNER) build/home_xpui.bin </dev/null | grep -q '37%'
 
 check-readstats: build/readstats_xpui.bin runner
-	@# readstats: the cards from a generated session log (tools/readstats_fixture.py),
+	@# readstats: the cards from a generated session log (apps/xpui/readstats/tools/readstats_fixture.py),
 	@# the empty state, an import from CrossPoint Sync, and launching from the
 	@# book card and an app icon.
-	@fs=$$(mktemp -d); python3 tools/readstats_fixture.py $$fs; \
+	@fs=$$(mktemp -d); python3 apps/xpui/readstats/tools/readstats_fixture.py $$fs; \
 	  out=$$(printf nnbb | DESSEN_FS_ROOT=$$fs $(RUNNER) build/readstats_xpui.bin); rc=$$?; rm -rf $$fs; \
 	  test $$rc -eq 0 || { echo "readstats: exit $$rc"; exit 1; }; \
 	  for want in ' 30m$$' ' 45m$$' ' 2 days$$' ' 5h 45m$$' ' 32$$' ' 5h 30m$$' ' Dune$$' ' The "Left" Hand$$' ' 1\.6$$' ' Continue reading$$' ' Settings$$'; do \
@@ -144,7 +133,7 @@ check-readstats: build/readstats_xpui.bin runner
 	  printf '{"username":"reader","password_obf":"","serverUrl":"https://sync.test/"}' > $$fs/.crosspoint/koreader.json; \
 	  tz=$$(python3 -c 'import time; print(-time.localtime().tm_gmtoff // 60)'); \
 	  printf '{"path":"/api/v1/stats/sessions/export?export_token=t","sessions":32}' > "$$api/export-link%3Ftz=$$tz"; \
-	  python3 tools/readstats_fixture.py $$net; mv $$net/.crosspoint/reading_sessions.jsonl "$$api/export%3Fexport_token=t"; \
+	  python3 apps/xpui/readstats/tools/readstats_fixture.py $$net; mv $$net/.crosspoint/reading_sessions.jsonl "$$api/export%3Fexport_token=t"; \
 	  out=$$(printf 'csecret\nb' | DESSEN_FS_ROOT=$$fs DESSEN_NET_ROOT=$$net $(RUNNER) build/readstats_xpui.bin); \
 	  test -s $$fs/.crosspoint/reading_sessions.jsonl; rc=$$?; rm -rf $$fs $$net; \
 	  echo "$$out" | grep -q 'Import from CrossPoint Sync' && echo "$$out" | grep -q -- ' 5h 45m$$' && test $$rc -eq 0 \
@@ -196,7 +185,7 @@ fmt:
 lint:
 	cd apps/xpui && cargo fmt --check
 	cd tests/xpui/unit && cargo fmt --check
-	cd apps/xpui && cargo clippy --quiet --color never $(LOCKED) --release --target-dir ../../build/xpui -- -D warnings
+	cd apps/xpui && cargo clippy --quiet --color never $(LOCKED) --release --target-dir ../../build/xpui-lint -- -D warnings
 	cd tests/xpui/unit && cargo clippy --quiet --color never $(LOCKED) --all-targets --target-dir ../../../build/xpui-unit -- -D warnings
 	@echo "lint: PASS"
 

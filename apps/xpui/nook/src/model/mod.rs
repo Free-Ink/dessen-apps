@@ -4,8 +4,8 @@
 //! sentence is set in lines (`lines`).
 //!
 //! Nothing here draws or reaches the device: it uses `core` alone, so the
-//! tests in each file run on the desktop with
-//! `rustc --edition 2024 --test apps/xpui/nook/src/model/mod.rs`.
+//! tests in each file run on the desktop, in the app's unit crate
+//! (tests/unit, `make unit`).
 
 pub mod board;
 pub mod game;

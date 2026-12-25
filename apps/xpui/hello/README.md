@@ -20,9 +20,9 @@ icon. Start here to see what an app is made of.
 | | |
 |---|---|
 | Memory asked for | 18,912 B of the 61,440 B every board gives: runs on the X3 and X4 |
-| Image | 16,924 B, of which Hello's own code is 128 B and XPUI's 11,816 B |
+| Image | 16,920 B, of which Hello's own code is 128 B and XPUI's 11,812 B |
 | Heap | peaks at 352 B of 512 |
-| Stack | peaks at 968 B of 1,280 |
+| Stack | peaks at 928 B of 1,280 |
 | Source | 80 lines of Rust |
 | Tests | 10 walks with 4 checks, run 42 times at five sizes; no unit tests |
 
@@ -55,7 +55,7 @@ src/views/styles.rs      the original's positions, as plain numbers
   `on_background_tap` each answer `Msg::Leave`, and `update` calls
   `dismiss()`. The screen holds no state at all.
 - **The floor of an XPUI app.** Of the image's code, 128 B is Hello's; the
-  rest is mostly XPUI's runtime and layout (11,816 B), dessen's SDK
+  rest is mostly XPUI's runtime and layout (11,812 B), dessen's SDK
   (1,496 B) and XPUI's dessen backend (1,184 B). An XPUI app starts from
   about this size.
 

@@ -38,10 +38,9 @@ use crate::screen::{Msg, ReadStats};
 use crate::views::sizes::Sizes;
 
 // The most the app uses, measured on the VM (covers at full size, screens up
-// to 1448x1072, keys, swipes and the import): heap 15,016 B, stack 3,308 B.
-// The heap gets 40 % more and the stack 1 KB more, rounded up to 256 bytes,
-// as docs/xpui-apps.md says. README.md has what that means for boards
-// without PSRAM.
+// to 1448x1072, keys, swipes and the import): heap 15,016 B, stack 3,276 B.
+// Each gets at most 50 % more, rounded up to 256 bytes, as docs/xpui-apps.md
+// says. README.md has what that means for boards without PSRAM.
 xpui_dessen::heap!(21248);
 xpui_dessen::stack!(4352);
 
